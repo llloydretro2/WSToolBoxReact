@@ -54,8 +54,9 @@ Legacy flat routes redirect via `LEGACY_REDIRECTS` in `src/config/siteStructure.
   - Self-tests live in `tests/record/`.
 
 ### Card Lists (`JPCardList.jsx` / `ENCardList.jsx`)
-- Climax artwork is landscape (`559×400`) and rotated 90° inside a `5/7` portrait container (`CLIMAX_IMG_STYLE`) in the list grid; detail modal uses unrotated `objectFit: contain`.
-- `related_cards` are attached by the backend; clicking one switches `selectedCard` directly without refetching. Note that EN `attachRelatedCards` maps `feature` → `trait` on related cards while the main card keeps `feature`.
+- Both pages are thin config wrappers around shared `src/components/cards/CardSearchPage.jsx` + `src/hooks/useCardSearch.js` (`CardImage`, `FilterControls`, `PaginationBar`, `CardDetailModal`, `constants.js`).
+- Climax artwork is landscape (`559×400`) and rotated 90° inside a `5/7` portrait container (`CLIMAX_IMG_STYLE` in `CardImage.jsx`) in the list grid; detail modal uses unrotated `objectFit: contain`.
+- `related_cards` are attached by the backend; clicking one refetches the full card via `${endpoint}?cardno=...&pageSize=1` and falls back to the embedded summary. Note that EN `attachRelatedCards` maps `feature` → `trait` on related cards while the main card keeps `feature`.
 
 ### Mahjong Suite (`src/utils/mahjong/`)
 - **Trainer** (`/mahjong/trainer`): 3-tier pipeline (`findScenarios` → `searchYakuRoute` bounded BFS → heuristic fallback). Uses `extractAllHandGroups` (cap 20) and `checkRyanmenWait`.

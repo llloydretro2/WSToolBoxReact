@@ -43,10 +43,10 @@ WSToolBoxFrontend/
 │   │   └── siteStructure.js  # Single source of truth: sections, nav, home chips/counts, legacy redirects
 │   ├── constants/api.js      # API endpoint constants
 │   ├── contexts/             # Locale, Theme (stub), Auth, Options
-│   ├── hooks/                # Shared hooks (e.g. useApiError)
+│   ├── hooks/                # Shared hooks (e.g. useApiError, useCardSearch)
 │   ├── locales/              # zh.json & en.json (must stay key-symmetric)
 │   ├── data/pinnedMessage.md # Home pinned notice (loaded as raw markdown)
-│   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + home/, mahjong/, record/
+│   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + cards/, home/, mahjong/, record/
 │   ├── pages/                # Route-level page components
 │   └── utils/                # api.js, recordCsv.js, recordDraft.js + mahjong/, wsCardMaker/, wsDamage/
 ├── tests/
