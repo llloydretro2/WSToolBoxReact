@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import PropTypes from "prop-types";
 import { useLocale } from "../contexts/LocaleContext.jsx";
 import { Upload, Download, RefreshCw, X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
@@ -73,7 +73,10 @@ export default function CardMaker() {
     { value: "backup",     label: "Backup" },
     { value: "clockshift", label: "Clock Shift" },
   ];
-  TRIGGER_OPTIONS[0].label = t("cardMaker.none");
+  const triggerOptions = useMemo(
+    () => TRIGGER_OPTIONS.map((opt, idx) => (idx === 0 ? { ...opt, label: t("cardMaker.none") } : opt)),
+    [t]
+  );
 
   const [card, setCard]           = useState(DEFAULT_CARD);
   const [rendering, setRendering] = useState(false);
@@ -82,6 +85,9 @@ export default function CardMaker() {
   const canvasRef  = useRef(null);
   const fileRef    = useRef(null);
   const renderTimer = useRef(null);
+  const renderSeqRef = useRef(0);
+  const prevCardRef = useRef(card);
+  const prevArtRef = useRef(artURL);
 
   const update = useCallback((field, value) => {
     setCard(prev => ({ ...prev, [field]: value }));
@@ -104,39 +110,30 @@ export default function CardMaker() {
   // Preload fonts once
   useEffect(() => { ensureFonts(); }, []);
 
-  // Re-render canvas on any card/art change (debounced 120ms)
+  // Re-render canvas on any card/art/transform change with sequence guard
   useEffect(() => {
+    const onlyTransformChanged = prevCardRef.current === card && prevArtRef.current === artURL;
+    prevCardRef.current = card;
+    prevArtRef.current = artURL;
+    if (onlyTransformChanged && !artURL) return;
+
+    const delay = onlyTransformChanged ? 50 : 120;
     clearTimeout(renderTimer.current);
     renderTimer.current = setTimeout(async () => {
       if (!canvasRef.current) return;
+      const seq = ++renderSeqRef.current;
       setRendering(true);
       try {
         await renderCard(canvasRef.current, { ...card, art: artURL, artTransform });
       } finally {
-        setRendering(false);
+        if (seq === renderSeqRef.current) setRendering(false);
       }
-    }, 120);
+    }, delay);
     return () => clearTimeout(renderTimer.current);
-  }, [card, artURL]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [card, artURL, artTransform]);
 
   // Cleanup object URL on unmount
   useEffect(() => () => { if (artURL) URL.revokeObjectURL(artURL); }, [artURL]);
-
-  // Re-render when transform changes
-  useEffect(() => {
-    if (!artURL) return;
-    clearTimeout(renderTimer.current);
-    renderTimer.current = setTimeout(async () => {
-      if (!canvasRef.current) return;
-      setRendering(true);
-      try {
-        await renderCard(canvasRef.current, { ...card, art: artURL, artTransform });
-      } finally {
-        setRendering(false);
-      }
-    }, 50);
-    return () => clearTimeout(renderTimer.current);
-  }, [artTransform]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleExport = () => {
     if (!canvasRef.current) return;
@@ -281,7 +278,7 @@ export default function CardMaker() {
                   className="w-full border border-solid border-[var(--border)] rounded-lg px-2 py-1.5
                              text-sm text-[var(--text)] bg-white focus:outline-none focus:border-[var(--text-muted)]
                              transition-colors">
-                  {TRIGGER_OPTIONS.map(opt => (
+                  {triggerOptions.map(opt => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
@@ -297,7 +294,7 @@ export default function CardMaker() {
                     className="w-full border border-solid border-[var(--border)] rounded-lg px-2 py-1.5
                                text-sm text-[var(--text)] bg-white focus:outline-none focus:border-[var(--text-muted)]
                                transition-colors">
-                    {TRIGGER_OPTIONS.map(opt => (
+                    {triggerOptions.map(opt => (
                       <option key={opt.value} value={opt.value}>{opt.label}</option>
                     ))}
                   </select>

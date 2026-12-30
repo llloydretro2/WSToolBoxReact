@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useState, useEffect, useContext } from "react";
+import React, { createContext, useState, useEffect, useContext, useCallback, useMemo } from "react";
 import PropTypes from "prop-types";
 import { apiRequest } from "../utils/api";
 
@@ -45,7 +45,7 @@ export const AuthProvider = ({ children }) => {
 	}, []);
 
 	// login: 接收 { token, userData?, username? }
-	const login = async ({ token: newToken, userData, username: userName }) => {
+	const login = useCallback(async ({ token: newToken, userData, username: userName }) => {
 		if (!newToken) return;
 		// 先保存 token，再向后端验证/获取用户信息
 		setToken(newToken);
@@ -77,9 +77,9 @@ export const AuthProvider = ({ children }) => {
 			console.warn("登录后验证 token 失败：", err.message || err);
 			throw err;
 		}
-	};
+	}, []);
 
-	const logout = () => {
+	const logout = useCallback(() => {
 		setUser(null);
 		setToken(null);
 		setUsername(null);
@@ -87,23 +87,27 @@ export const AuthProvider = ({ children }) => {
 		localStorage.removeItem("user");
 		localStorage.removeItem("token");
 		localStorage.removeItem("username");
-	};
+	}, []);
 
 	// 检查是否已登录
-	const isAuthenticated = () => {
+	const isAuthenticated = useCallback(() => {
 		return !!token && !!user;
-	};
+	}, [token, user]);
+
+	const value = useMemo(
+		() => ({
+			user,
+			token,
+			username,
+			login,
+			logout,
+			isAuthenticated,
+		}),
+		[user, token, username, login, logout, isAuthenticated]
+	);
 
 	return (
-		<AuthContext.Provider
-			value={{
-				user,
-				token,
-				username,
-				login,
-				logout,
-				isAuthenticated,
-			}}>
+		<AuthContext.Provider value={value}>
 			{children}
 		</AuthContext.Provider>
 	);

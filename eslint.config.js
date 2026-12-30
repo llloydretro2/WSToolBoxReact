@@ -12,10 +12,8 @@ export default defineConfig([
     "build",
     "android",
     "ios",
-    "compare-ukeire.js",
-    "generateSymbolMap.js",
-    "test-*.js",
-    "validate-ukeire.js",
+    "tests/mahjong",
+    "tests/wsDamage/fixtures",
   ]),
   {
     files: ["**/*.{js,jsx}"],

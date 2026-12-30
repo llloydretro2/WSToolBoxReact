@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useLocale } from "../contexts/LocaleContext";
-import firstCard from "../assets/ims_s.png";
-import secondCard from "../assets/ims_k.png";
-import cardback from "../assets/ws_cardback.png";
+import firstCard from "../assets/ims_s.webp";
+import secondCard from "../assets/ims_k.webp";
+import cardback from "../assets/ws_cardback.webp";
 
 function FirstSecondV2() {
 	const { t } = useLocale();

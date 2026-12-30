@@ -2,10 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
 import { useAuth } from "../contexts/AuthContext";
 import { useLocale } from "../contexts/LocaleContext";
-import Avatar from "@mui/material/Avatar";
-import { Snackbar, Badge, Tooltip } from "@mui/material";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
+import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/react";
 import { ChevronLeft, ChevronRight, ChevronDown, Menu as MenuIcon, X as CloseIcon } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -54,68 +51,19 @@ NavBtn.propTypes = {
 	onClick: PropTypes.func.isRequired,
 };
 
-// ─── Desktop dropdown button ───────────────────────────────────────────────────
-
-function DropBtn({ label, isActive, onClick }) {
-	return (
-		<button
-			onClick={onClick}
-			className={[
-				"flex items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[13px]",
-				"border-0 cursor-pointer select-none",
-				"transition-all duration-150 whitespace-nowrap",
-				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/10",
-				isActive ? "font-semibold" : "opacity-60 font-medium hover:opacity-100",
-			].join(" ")}
-			style={{
-				fontFamily: "inherit",
-				color: "var(--text)",
-				backgroundColor: isActive ? "rgba(166,206,182,0.35)" : "transparent",
-			}}>
-			{label}
-			<ChevronDown size={14} className="opacity-55 ml-px" />
-		</button>
-	);
-}
-
-DropBtn.propTypes = {
-	label: PropTypes.string.isRequired,
-	isActive: PropTypes.bool,
-	onClick: PropTypes.func.isRequired,
-};
-
 // ─── Dropdown menu paper styles ────────────────────────────────────────────────
 
-const dropMenuSx = {
-	"& .MuiPaper-root": {
-		mt: "6px",
-		background: "rgba(240, 250, 244, 0.97)",
-		backdropFilter: "blur(20px)",
-		border: "1px solid rgba(166,206,182,0.4)",
-		borderRadius: "14px",
-		boxShadow: "0 8px 32px rgba(80,140,106,0.14), 0 2px 8px rgba(0,0,0,0.06)",
-		minWidth: 152,
-		px: "5px",
-		py: "5px",
-	},
+const DROP_MENU_STYLE = {
+	background: "rgba(240, 250, 244, 0.97)",
+	backdropFilter: "blur(20px)",
+	WebkitBackdropFilter: "blur(20px)",
+	border: "1px solid rgba(166,206,182,0.4)",
+	boxShadow: "0 8px 32px rgba(80,140,106,0.14), 0 2px 8px rgba(0,0,0,0.06)",
 };
-
-const dropItemSx = (active) => ({
-	fontSize: "0.8rem",
-	fontWeight: active ? 600 : 400,
-	color: "var(--text)",
-	borderRadius: "8px",
-	backgroundColor: active ? "rgba(166,206,182,0.3)" : "transparent",
-	opacity: active ? 1 : 0.65,
-	transition: "all 0.12s",
-	"&:hover": { backgroundColor: "rgba(166,206,182,0.2)", opacity: 1 },
-});
 
 // ─── NavBar ────────────────────────────────────────────────────────────────────
 
 export default function NavBar() {
-	const [navMenuAnchors, setNavMenuAnchors] = useState({});
-	const [avatarAnchor, setAvatarAnchor] = useState(null);
 	const [avatarError, setAvatarError] = useState(false);
 	const [loginSnackbar, setLoginSnackbar] = useState(false);
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -160,6 +108,12 @@ export default function NavBar() {
 			window.history.replaceState({}, document.title);
 		}
 	}, [location]);
+
+	useEffect(() => {
+		if (!loginSnackbar) return;
+		const timer = setTimeout(() => setLoginSnackbar(false), 3000);
+		return () => clearTimeout(timer);
+	}, [loginSnackbar]);
 
 	// ── Desktop nav scroll (horizontal overflow with fade + arrows) ─────────────
 
@@ -212,50 +166,58 @@ export default function NavBar() {
 
 	// ── Desktop nav ──────────────────────────────────────────────────────────────
 
-	const closeNavMenu = (key) => {
-		setNavMenuAnchors((anchors) => ({ ...anchors, [key]: null }));
-	};
-
 	const renderDesktopNav = () =>
 		sectionNav.map((item) => {
 			if (item.authRequired && !isLoggedIn) return null;
 
 			if (item.type === "group") {
-				const anchor = navMenuAnchors[item.labelKey] ?? null;
+				const groupActive = item.items.some((i) => isActive(i.path));
 				return (
-					<React.Fragment key={item.labelKey}>
-						<DropBtn
-							label={t(item.labelKey)}
-							isActive={item.items.some((i) => isActive(i.path))}
-							onClick={(e) =>
-								setNavMenuAnchors((anchors) => ({
-									...anchors,
-									[item.labelKey]: e.currentTarget,
-								}))
-							}
-						/>
-						<Menu
-							anchorEl={anchor}
-							open={Boolean(anchor)}
-							onClose={() => closeNavMenu(item.labelKey)}
-							anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-							transformOrigin={{ vertical: "top", horizontal: "left" }}
-							sx={dropMenuSx}>
+					<Menu as="div" key={item.labelKey} className="relative inline-flex">
+						<MenuButton
+							className={[
+								"flex items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[13px]",
+								"border-0 cursor-pointer select-none",
+								"transition-all duration-150 whitespace-nowrap",
+								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/10",
+								groupActive ? "font-semibold" : "opacity-60 font-medium hover:opacity-100",
+							].join(" ")}
+							style={{
+								fontFamily: "inherit",
+								color: "var(--text)",
+								backgroundColor: groupActive ? "rgba(166,206,182,0.35)" : "transparent",
+							}}>
+							{t(item.labelKey)}
+							<ChevronDown size={14} className="opacity-55 ml-px" />
+						</MenuButton>
+						<MenuItems
+							anchor={{ to: "bottom start", gap: 6 }}
+							className="z-[9999] min-w-[152px] rounded-[14px] p-[5px] focus:outline-none"
+							style={DROP_MENU_STYLE}>
 							{item.items
 								.filter((i) => !i.authRequired || isLoggedIn)
-								.map((i) => (
-									<MenuItem
-										key={i.path}
-										onClick={() => {
-											navigate(i.path);
-											closeNavMenu(item.labelKey);
-										}}
-										sx={dropItemSx(isActive(i.path))}>
-										{t(i.labelKey)}
-									</MenuItem>
-								))}
-						</Menu>
-					</React.Fragment>
+								.map((i) => {
+									const active = isActive(i.path);
+									return (
+										<MenuItem key={i.path}>
+											<button
+												type="button"
+												onClick={() => navigate(i.path)}
+												className={[
+													"w-full text-left px-3 py-1.5 rounded-lg text-[0.8rem] border-0 cursor-pointer",
+													"transition-all duration-150",
+													active
+														? "font-semibold opacity-100 bg-[rgba(166,206,182,0.3)]"
+														: "font-normal opacity-65 data-[focus]:opacity-100 data-[focus]:bg-[rgba(166,206,182,0.2)]",
+												].join(" ")}
+												style={{ color: "var(--text)", fontFamily: "inherit" }}>
+												{t(i.labelKey)}
+											</button>
+										</MenuItem>
+									);
+								})}
+						</MenuItems>
+					</Menu>
 				);
 			}
 
@@ -426,76 +388,47 @@ export default function NavBar() {
 
 								{/* Auth */}
 								{isLoggedIn ? (
-									<>
-										<Tooltip title={t("navbar.avatarTooltip") || ""} arrow>
-											<button
-												onClick={(e) => setAvatarAnchor(e.currentTarget)}
-												className="flex items-center gap-2 border-0 bg-transparent cursor-pointer p-0 hover:opacity-75 transition-opacity duration-150">
-												<Badge
-													overlap="circular"
-													color="success"
-													variant="dot"
-													anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-													sx={{
-														"& .MuiBadge-badge": {
-															height: 8, minWidth: 8, borderRadius: "50%",
-															boxShadow: "0 0 0 1.5px rgba(255,255,255,0.86)",
-														},
-													}}>
-													<Avatar
-														alt={displayName}
-														src={avatarSrc}
-														sx={{
-															width: 30, height: 30,
-															backgroundColor: "rgba(166,206,182,0.4)",
-															color: "var(--text)",
-															fontWeight: 700,
-															fontSize: "0.75rem",
-															border: "1.5px solid rgba(166,206,182,0.5)",
-														}}
-														onError={() => setAvatarError(true)}>
-														{avatarInitial}
-													</Avatar>
-												</Badge>
-												<span
-													className="hidden md:block text-[13px] font-medium leading-none"
-													style={{ color: "var(--text)" }}>
-													{displayName}
+									<Menu as="div" className="relative inline-flex">
+										<MenuButton
+											title={t("navbar.avatarTooltip") || ""}
+											className="flex items-center gap-2 border-0 bg-transparent cursor-pointer p-0 hover:opacity-75 transition-opacity duration-150 focus-visible:outline-none">
+											<span className="relative inline-flex shrink-0">
+												<span className="w-[30px] h-[30px] rounded-full overflow-hidden flex items-center justify-center font-bold text-xs border-[1.5px] border-[rgba(166,206,182,0.5)] bg-[rgba(166,206,182,0.4)] text-[var(--text)]">
+													{avatarSrc ? (
+														<img
+															src={avatarSrc}
+															alt={displayName}
+															onError={() => setAvatarError(true)}
+															className="w-full h-full object-cover"
+														/>
+													) : (
+														avatarInitial
+													)}
 												</span>
-											</button>
-										</Tooltip>
+												<span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[var(--success)] ring-[1.5px] ring-white/90" />
+											</span>
+											<span
+												className="hidden md:block text-[13px] font-medium leading-none"
+												style={{ color: "var(--text)" }}>
+												{displayName}
+											</span>
+										</MenuButton>
 
-										<Menu
-											anchorEl={avatarAnchor}
-											open={Boolean(avatarAnchor)}
-											onClose={() => setAvatarAnchor(null)}
-											anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-											transformOrigin={{ vertical: "top", horizontal: "right" }}
-											sx={{
-												"& .MuiPaper-root": {
-													mt: "8px",
-													background: "rgba(240,250,244,0.97)",
-													backdropFilter: "blur(20px)",
-													border: "1px solid rgba(166,206,182,0.4)",
-													borderRadius: "14px",
-													boxShadow: "0 8px 32px rgba(80,140,106,0.14), 0 2px 8px rgba(0,0,0,0.06)",
-													px: "5px", py: "5px",
-													minWidth: 132,
-												},
-											}}>
-											<MenuItem
-												onClick={() => { logout(); setAvatarAnchor(null); }}
-												sx={{
-													fontSize: "0.8rem",
-													color: "var(--error)",
-													borderRadius: "8px",
-													transition: "all 0.12s",
-													"&:hover": { backgroundColor: "rgba(244,67,54,0.07)" },
-												}}>
-												{t("navbar.logout")}
+										<MenuItems
+											anchor={{ to: "bottom end", gap: 8 }}
+											className="z-[9999] min-w-[132px] rounded-[14px] p-[5px] focus:outline-none"
+											style={DROP_MENU_STYLE}>
+											<MenuItem>
+												<button
+													type="button"
+													onClick={logout}
+													className="w-full text-left px-3 py-1.5 rounded-lg text-[0.8rem] border-0 cursor-pointer text-[var(--error)] transition-all duration-150 data-[focus]:bg-[rgba(244,67,54,0.07)]"
+													style={{ fontFamily: "inherit" }}>
+													{t("navbar.logout")}
+												</button>
 											</MenuItem>
-										</Menu>
-									</>
+										</MenuItems>
+									</Menu>
 								) : (
 									<button
 										onClick={() => navigate("/login")}
@@ -580,13 +513,26 @@ export default function NavBar() {
 			{/* Spacer */}
 			<div className="h-[64px] md:h-[72px]" />
 
-			<Snackbar
-				open={loginSnackbar}
-				autoHideDuration={3000}
-				onClose={() => setLoginSnackbar(false)}
-				message={t("navbar.loginPrompt")}
-				anchorOrigin={{ vertical: "top", horizontal: "center" }}
-			/>
+			<AnimatePresence>
+				{loginSnackbar && (
+					<motion.div
+						role="status"
+						initial={{ opacity: 0, y: -12 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: -12 }}
+						transition={{ duration: 0.18 }}
+						className="fixed top-5 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold bg-[var(--text)] text-white flex items-center gap-2.5">
+						<span>{t("navbar.loginPrompt")}</span>
+						<button
+							type="button"
+							onClick={() => setLoginSnackbar(false)}
+							aria-label="Close"
+							className="text-white/70 hover:text-white transition-colors">
+							<CloseIcon size={14} />
+						</button>
+					</motion.div>
+				)}
+			</AnimatePresence>
 		</>
 	);
 }

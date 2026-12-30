@@ -899,24 +899,35 @@ const Record = () => {
 		link.click();
 	};
 
+	const historyAbortRef = useRef(null);
+	useEffect(() => () => historyAbortRef.current?.abort(), []);
+
 	const getHistory = async ({ start = startDate, end = endDate } = {}) => {
+		historyAbortRef.current?.abort();
+		const controller = new AbortController();
+		historyAbortRef.current = controller;
 		setFetchError(false);
 		try {
 			const params = new URLSearchParams();
 			if (start) params.set("startDate", new Date(start).toISOString());
 			if (end)   params.set("endDate",   new Date(end).toISOString());
 			const qs = params.toString();
-			const res = await apiRequest(`/api/matches/history${qs ? `?${qs}` : ""}`);
+			const res = await apiRequest(`/api/matches/history${qs ? `?${qs}` : ""}`, {
+				signal: controller.signal,
+			});
 			const data = await res.json();
 			setRawRecords(data);
 			hasFetchedRef.current = true;
 		} catch (err) {
+			if (err?.name === "AbortError") return;
 			console.error("Error fetching match records:", err);
 			// 不设错误态的话，loading 转 false 后会掉进「暂无对战记录，先去创建一条吧」，
 			// 断网时用户看到的是「你还没有记录」而不是「加载失败」。
 			setFetchError(true);
 		} finally {
-			setLoading(false);
+			if (historyAbortRef.current === controller) {
+				setLoading(false);
+			}
 		}
 	};
 

@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useLocation } from "react-router-dom";
 import { apiRequest } from "../utils/api";
@@ -27,6 +27,8 @@ const INITIAL_STATE = {
 	translationMap: EMPTY_TRANSLATION_MAP,
 };
 
+const OPTIONS_ROUTES = ["/ws/cards", "/ws/cards/en", "/ws/simulator", "/ws/record"];
+
 export const OptionsProvider = ({ children }) => {
 	const { pathname } = useLocation();
 	const { t } = useLocale();
@@ -40,10 +42,12 @@ export const OptionsProvider = ({ children }) => {
 	const [optionsLoading, setOptionsLoading] = useState(true);
 	const [optionsError, setOptionsError] = useState(null);
 
-	const isWsRoute = pathname.startsWith("/ws");
+	const needsOptions = OPTIONS_ROUTES.some(
+		(route) => pathname === route || pathname.startsWith(`${route}/`)
+	);
 
 	useEffect(() => {
-		if (!isWsRoute || hasFetchedRef.current) return;
+		if (!needsOptions || hasFetchedRef.current) return;
 
 		let active = true;
 		const fetchOptions = async () => {
@@ -76,11 +80,23 @@ export const OptionsProvider = ({ children }) => {
 		return () => {
 			active = false;
 		};
-	}, [isWsRoute, t]);
+	}, [needsOptions, t]);
+
+	const value = useMemo(
+		() => ({
+			productList,
+			enProductList,
+			neostandardMap,
+			jpNeostandardMap,
+			translationMap,
+			optionsLoading,
+			optionsError,
+		}),
+		[productList, enProductList, neostandardMap, jpNeostandardMap, translationMap, optionsLoading, optionsError]
+	);
 
 	return (
-		<OptionsContext.Provider
-			value={{ productList, enProductList, neostandardMap, jpNeostandardMap, translationMap, optionsLoading, optionsError }}>
+		<OptionsContext.Provider value={value}>
 			{children}
 		</OptionsContext.Provider>
 	);

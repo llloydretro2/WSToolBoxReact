@@ -290,7 +290,7 @@ async function drawEffectText(ctx, data, layout) {
 
   // White background bar
   try {
-    const whitebarImg = await loadImg('/assets/card-maker/bars/whitebar.png');
+    const whitebarImg = await loadImg('/assets/card-maker/bars/whitebar.webp');
     const flavorLineCnt = flavorInBox
       ? (() => {
           setupText(ctx, { size: flavorSize, family: 'WSFlavor', weight: '400', color: 'rgb(20,20,20)' });
@@ -439,7 +439,7 @@ export async function renderCard(canvas, data) {
 
   // ⑧ Clear overlay
   try {
-    const clearImg = await loadImg('/assets/card-maker/clear/clear.png');
+    const clearImg = await loadImg('/assets/card-maker/clear/clear.webp');
     ctx.drawImage(clearImg, 0, 0, W, H);
   } catch { /* optional */ }
 }

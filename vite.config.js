@@ -10,6 +10,20 @@ export default defineConfig({
 			registerType: "autoUpdate",
 			workbox: {
 				maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+				globPatterns: ["**/*.{js,css,html,ico,woff2}"],
+				runtimeCaching: [
+					{
+						urlPattern: /\.(?:png|webp|jpg|jpeg|gif|svg)$/i,
+						handler: "CacheFirst",
+						options: {
+							cacheName: "images-cache",
+							expiration: {
+								maxEntries: 200,
+								maxAgeSeconds: 30 * 24 * 60 * 60,
+							},
+						},
+					},
+				],
 			},
 			manifest: {
 				name: "CardToolBox",
@@ -46,13 +60,6 @@ export default defineConfig({
 			output: {
 				manualChunks: {
 					"react-vendor": ["react", "react-dom", "react-router-dom"],
-					// 仅 NavBar.jsx 与 PageTransition.jsx 还在用 MUI，
-					// 但两者都非懒加载，所以这个 chunk 仍在每次首屏的关键路径上
-					"mui-vendor": [
-						"@mui/material",
-						"@emotion/react",
-						"@emotion/styled",
-					],
 					"motion-vendor": ["framer-motion"],
 				},
 			},

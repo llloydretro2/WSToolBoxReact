@@ -624,22 +624,33 @@ const JPCardList = () => {
 	}, [maxCost]);
 
 	// ── Core fetch ────────────────────────────────────────────────────────────
+	const fetchAbortRef = useRef(null);
+	useEffect(() => () => fetchAbortRef.current?.abort(), []);
+
 	const fetchCards = useCallback(async (searchParams, pg) => {
+		fetchAbortRef.current?.abort();
+		const controller = new AbortController();
+		fetchAbortRef.current = controller;
 		setLoading(true);
 		setFetchError(false);
 		try {
 			searchParams.set("page", pg);
 			searchParams.set("pageSize", PAGE_SIZE);
-			const res  = await apiRequest(`/api/cards/jp?${searchParams.toString()}`);
+			const res  = await apiRequest(`/api/cards/jp?${searchParams.toString()}`, {
+				signal: controller.signal,
+			});
 			const data = await res.json();
 			setCards(data.data  ?? []);
 			setTotal(data.total ?? 0);
 		} catch (err) {
+			if (err?.name === "AbortError") return;
 			console.error("JP card fetch failed:", err);
 			setCards([]);
 			setFetchError(true);
 		} finally {
-			setLoading(false);
+			if (fetchAbortRef.current === controller) {
+				setLoading(false);
+			}
 		}
 	}, []);
 

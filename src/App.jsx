@@ -90,7 +90,6 @@ function RouteBackground() {
 					position: "fixed",
 					zIndex: -1,
 					pointerEvents: "none",
-					willChange: "opacity, transform",
 				}}
 			/>
 		</AnimatePresence>
@@ -98,55 +97,51 @@ function RouteBackground() {
 }
 
 function AnimatedRoutes() {
-	const location = useLocation();
-
 	return (
-		<AnimatePresence mode="wait" initial={false}>
-			<Routes location={location} key={location.pathname}>
-				{/* Hub */}
-				<Route path="/" element={withPageTransition(Home)} />
+		<Routes>
+			{/* Hub */}
+			<Route path="/" element={withPageTransition(Home)} />
 
-				{/* Weiss Schwarz */}
-				<Route path="/ws/cards" element={withPageTransition(JPCardList)} />
-				<Route path="/ws/cards/en" element={withPageTransition(ENCardList)} />
-				<Route path="/ws/packs" element={withPageTransition(PickPacks)} />
-				<Route path="/ws/simulator" element={withPageTransition(Simulator)} />
-				<Route path="/ws/damage"      element={withPageTransition(DamageCalculator)} />
-				<Route path="/ws/card-maker" element={withPageTransition(CardMaker)} />
+			{/* Weiss Schwarz */}
+			<Route path="/ws/cards" element={withPageTransition(JPCardList)} />
+			<Route path="/ws/cards/en" element={withPageTransition(ENCardList)} />
+			<Route path="/ws/packs" element={withPageTransition(PickPacks)} />
+			<Route path="/ws/simulator" element={withPageTransition(Simulator)} />
+			<Route path="/ws/damage"      element={withPageTransition(DamageCalculator)} />
+			<Route path="/ws/card-maker" element={withPageTransition(CardMaker)} />
+			<Route
+				path="/ws/record"
+				element={
+					<ProtectedRoute>
+						{withPageTransition(Record)}
+					</ProtectedRoute>
+				}
+			/>
+			<Route path="/tools/first-second" element={withPageTransition(FirstSecond)} />
+			<Route path="/ws/shuffle" element={withPageTransition(RandomShuffle)} />
+
+			{/* Mahjong */}
+			<Route path="/mahjong/trainer"    element={withPageTransition(MahjongTrainer)} />
+			<Route path="/mahjong/efficiency" element={withPageTransition(MahjongEfficiency)} />
+			<Route path="/mahjong/centrepiece" element={withFullscreenPageTransition(MahjongCentrepiece)} />
+
+			{/* Tools */}
+			<Route path="/tools/dice" element={withPageTransition(Dice)} />
+			<Route path="/tools/clock" element={withPageTransition(ChessClock)} />
+			<Route path="/tools/audio" element={withPageTransition(AudioBoard)} />
+
+			{/* Auth */}
+			<Route path="/login" element={withPageTransition(LoginPage)} />
+
+			{/* Legacy redirects */}
+			{LEGACY_REDIRECTS.map(({ from, to }) => (
 				<Route
-					path="/ws/record"
-					element={
-						<ProtectedRoute>
-							{withPageTransition(Record)}
-						</ProtectedRoute>
-					}
+					key={from}
+					path={from}
+					element={<Navigate to={to} replace />}
 				/>
-				<Route path="/tools/first-second" element={withPageTransition(FirstSecond)} />
-				<Route path="/ws/shuffle" element={withPageTransition(RandomShuffle)} />
-
-				{/* Mahjong */}
-				<Route path="/mahjong/trainer"    element={withPageTransition(MahjongTrainer)} />
-				<Route path="/mahjong/efficiency" element={withPageTransition(MahjongEfficiency)} />
-				<Route path="/mahjong/centrepiece" element={withFullscreenPageTransition(MahjongCentrepiece)} />
-
-				{/* Tools */}
-				<Route path="/tools/dice" element={withPageTransition(Dice)} />
-				<Route path="/tools/clock" element={withPageTransition(ChessClock)} />
-				<Route path="/tools/audio" element={withPageTransition(AudioBoard)} />
-	
-				{/* Auth */}
-				<Route path="/login" element={withPageTransition(LoginPage)} />
-
-				{/* Legacy redirects */}
-				{LEGACY_REDIRECTS.map(({ from, to }) => (
-					<Route
-						key={from}
-						path={from}
-						element={<Navigate to={to} replace />}
-					/>
-				))}
-			</Routes>
-		</AnimatePresence>
+			))}
+		</Routes>
 	);
 }
 

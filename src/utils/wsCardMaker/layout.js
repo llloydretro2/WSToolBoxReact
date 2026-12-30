@@ -1,5 +1,5 @@
 // WS Card Maker — Layout constants and asset path helpers
-// Coordinates extracted from public/assets/card-maker/style (MSE plugin)
+// Coordinates extracted from design-assets/card-maker/style (MSE plugin)
 // Climax coordinates derived via 90° CW rotation: (x_p, y_p) → (625-y_p, x_p)
 
 // ── Canvas dimensions ──────────────────────────────────────────────────────────
@@ -39,36 +39,36 @@ export function getFramePath(type, side, color, souls, hasTrigger) {
   const c = COLOR_CODE[color] ?? 'y';
   const s = ['weiss', 'schwarz', 'both'].includes(side) ? side : 'both';
   if (type === 'character') {
-    if (souls === 0) return `/assets/card-maker/character/${s}/${c}0s.png`;
-    return `/assets/card-maker/character/${s}/${c}${souls}s${hasTrigger ? 1 : 0}t.png`;
+    if (souls === 0) return `/assets/card-maker/character/${s}/${c}0s.webp`;
+    return `/assets/card-maker/character/${s}/${c}${souls}s${hasTrigger ? 1 : 0}t.webp`;
   }
-  if (type === 'event')  return `/assets/card-maker/event/${s}/${color}.png`;
-  if (type === 'climax') return `/assets/card-maker/climax/${s}/${color}.png`;
+  if (type === 'event')  return `/assets/card-maker/event/${s}/${color}.webp`;
+  if (type === 'climax') return `/assets/card-maker/climax/${s}/${color}.webp`;
   return '';
 }
 
 export function getMaskPath(type) {
-  return `/assets/card-maker/${type}/mask2.png`;
+  return `/assets/card-maker/${type}/mask2.webp`;
 }
 
 export function getLevelPath(color, level) {
-  if (level === 0) return '/assets/card-maker/level/l0.png';
-  return `/assets/card-maker/level/${COLOR_CODE[color] ?? 'y'}l${level}.png`;
+  if (level === 0) return '/assets/card-maker/level/l0.webp';
+  return `/assets/card-maker/level/${COLOR_CODE[color] ?? 'y'}l${level}.webp`;
 }
 
 export function getCostPath(cost) {
-  return `/assets/card-maker/cost/c${Math.max(0, Math.min(cost, 15))}.png`;
+  return `/assets/card-maker/cost/c${Math.max(0, Math.min(cost, 15))}.webp`;
 }
 
 export function getTriggerPath(trigger) {
   const name = TRIGGER_FILE[trigger];
-  return name ? `/assets/card-maker/triggers/${name}.png` : null;
+  return name ? `/assets/card-maker/triggers/${name}.webp` : null;
 }
 
 export function getBackupPath(type) {
-  if (type === 'backup')     return '/assets/card-maker/backup/back.png';
-  if (type === 'clockshift') return '/assets/card-maker/backup/clock.png';
-  return '/assets/card-maker/backup/nobackup.png';
+  if (type === 'backup')     return '/assets/card-maker/backup/back.webp';
+  if (type === 'clockshift') return '/assets/card-maker/backup/clock.webp';
+  return '/assets/card-maker/backup/nobackup.webp';
 }
 
 // ── Layout configs per card type ───────────────────────────────────────────────
@@ -148,8 +148,8 @@ export const LAYOUT = {
 export function getTraitBorderPaths(hasValue) {
   const state = hasValue ? 'on' : 'off';
   return {
-    l: `/assets/card-maker/traits/trait_border_${state}_left.png`,
-    m: `/assets/card-maker/traits/trait_border_${state}_middle.png`,
-    r: `/assets/card-maker/traits/trait_border_${state}_right.png`,
+    l: `/assets/card-maker/traits/trait_border_${state}_left.webp`,
+    m: `/assets/card-maker/traits/trait_border_${state}_middle.webp`,
+    r: `/assets/card-maker/traits/trait_border_${state}_right.webp`,
   };
 }

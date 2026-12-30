@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import seedrandom from "seedrandom";
 import { useLocale } from "../contexts/LocaleContext";
-import packImage from "../assets/765_box.png";
+import packImage from "../assets/765_box.webp";
 import temari from "../assets/tiny_temari.png";
-import lilja from "../assets/tiny_lilja.png";
-import wscollection from "../assets/wscollection.png";
+import lilja from "../assets/tiny_lilja.webp";
+import wscollection from "../assets/wscollection.webp";
 
 // ── Toast ──────────────────────────────────────────────────────────────────────
 function Toast({ message, onClose }) {

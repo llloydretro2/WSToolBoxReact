@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "../utils/api.js";
 import { useLocale } from "../contexts/LocaleContext";
+import { useOptions } from "../contexts/OptionsContext";
 import LazyImage from "../components/LazyImage.jsx";
 
 const PAGE_SIZE = 60;
@@ -484,12 +485,20 @@ CardDetailModal.propTypes = {
 const ENCardList = () => {
 	const { t } = useLocale();
 
-	// ── Options from API ──────────────────────────────────────────────────────
-	const [options, setOptions] = useState({
-		product_name: [], series_number: [], trigger: [], rarity: [],
-		level: [], cost: [], power: [],
-	});
-	const [neostandardMap, setNeostandardMap] = useState({});
+	// ── Options from OptionsContext ───────────────────────────────────────────
+	const { enProductList, neostandardMap } = useOptions();
+	const options = useMemo(
+		() => ({
+			product_name:  (enProductList.product_name  ?? []).slice().sort(),
+			series_number: (enProductList.series_number ?? []).slice().sort(),
+			trigger:       (enProductList.trigger       ?? []).slice().sort(),
+			rarity:        (enProductList.rarity        ?? []).filter((v) => v !== "-").slice().sort(),
+			level:         enProductList.level ?? [],
+			cost:          enProductList.cost  ?? [],
+			power:         enProductList.power ?? [],
+		}),
+		[enProductList]
+	);
 
 	// ── Draft filters (not yet submitted) ─────────────────────────────────────
 	const [draft, setDraft]               = useState(EMPTY_DRAFT);
@@ -523,25 +532,6 @@ const ENCardList = () => {
 	const maxLevel = validLevels.length > 0 ? validLevels[validLevels.length - 1] : 3;
 	const maxCost  = validCosts.length  > 0 ? validCosts[validCosts.length - 1]   : 4;
 
-	// ── Load options once ─────────────────────────────────────────────────────
-	useEffect(() => {
-		apiRequest("/api/options/en/filter-option")
-			.then((r) => r.json())
-			.then((data) => {
-				setOptions({
-					product_name:  (data.product_name  ?? []).slice().sort(),
-					series_number: (data.series_number ?? []).slice().sort(),
-					trigger:       (data.trigger       ?? []).slice().sort(),
-					rarity:        (data.rarity        ?? []).filter((v) => v !== "-").slice().sort(),
-					level:         data.level  ?? [],
-					cost:          data.cost   ?? [],
-					power:         data.power  ?? [],
-				});
-				setNeostandardMap(data.neostandard_map ?? {});
-			})
-			.catch(console.error);
-	}, []);
-
 	// Initialise powerRange once validPowers is available
 	useEffect(() => {
 		if (validPowers.length > 0 && powerRange === null) {
@@ -558,22 +548,33 @@ const ENCardList = () => {
 	}, [maxCost]);
 
 	// ── Core fetch ─────────────────────────────────────────────────────────────
+	const fetchAbortRef = useRef(null);
+	useEffect(() => () => fetchAbortRef.current?.abort(), []);
+
 	const fetchCards = useCallback(async (searchParams, pg) => {
+		fetchAbortRef.current?.abort();
+		const controller = new AbortController();
+		fetchAbortRef.current = controller;
 		setLoading(true);
 		setFetchError(false);
 		try {
 			searchParams.set("page", pg);
 			searchParams.set("pageSize", PAGE_SIZE);
-			const res  = await apiRequest(`/api/cards/en?${searchParams.toString()}`);
+			const res  = await apiRequest(`/api/cards/en?${searchParams.toString()}`, {
+				signal: controller.signal,
+			});
 			const data = await res.json();
 			setCards(data.data  ?? []);
 			setTotal(data.total ?? 0);
 		} catch (err) {
+			if (err?.name === "AbortError") return;
 			console.error("EN card fetch failed:", err);
 			setCards([]);
 			setFetchError(true);
 		} finally {
-			setLoading(false);
+			if (fetchAbortRef.current === controller) {
+				setLoading(false);
+			}
 		}
 	}, []);
 
@@ -601,7 +602,7 @@ const ENCardList = () => {
 			if (pMax < validPowers[validPowers.length - 1])   params.set("power_max", pMax);
 		}
 		return params;
-	}, [maxLevel, maxCost, validPowers]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [neostandardMap, maxLevel, maxCost, validPowers]);
 
 	// ── Search / Reset ─────────────────────────────────────────────────────────
 	const handleSearch = useCallback(() => {

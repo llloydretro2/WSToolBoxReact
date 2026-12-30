@@ -36,7 +36,9 @@ export const apiRequest = async (url, options = {}) => {
 
 		return response;
 	} catch (error) {
-		console.error("API请求错误:", error);
+		if (error?.name !== "AbortError") {
+			console.error("API请求错误:", error);
+		}
 		throw error;
 	}
 };
