@@ -680,6 +680,9 @@
     "labelAbilityText": "技能文本",
     "labelFlavor": "风味文字",
     "labelRelatedCards": "关联卡",
+    "officialEn": "官方英文",
+    "showOfficialEn": "EN 官方",
+    "hideOfficialEn": "收起 EN",
     "cardTypes": {
       "Character": "角色",
       "Event": "事件",

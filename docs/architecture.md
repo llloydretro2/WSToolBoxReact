@@ -57,6 +57,7 @@ Legacy flat routes redirect via `LEGACY_REDIRECTS` in `src/config/siteStructure.
 - Both pages are thin config wrappers around shared `src/components/cards/CardSearchPage.jsx` + `src/hooks/useCardSearch.js` (`CardImage`, `FilterControls`, `PaginationBar`, `CardDetailModal`, `constants.js`).
 - Climax artwork is landscape (`559×400`) and rotated 90° inside a `5/7` portrait container (`CLIMAX_IMG_STYLE` in `CardImage.jsx`) in the list grid; detail modal uses unrotated `objectFit: contain`.
 - `related_cards` are attached by the backend; clicking one refetches the full card via `${endpoint}?cardno=...&pageSize=1` and falls back to the embedded summary. Note that EN `attachRelatedCards` maps `feature` → `trait` on related cards while the main card keeps `feature`.
+- On JP cards, the backend enriches `en_{name,feature,effect,flavor}` in parallel from `cards_en` when a normalized card number (`-E`/`-TE`/`-PE`) matches; `CardDetailModal` renders a compact header toggle pill to show/hide Official EN text (defaults open when UI locale is `en`).
 
 ### Mahjong Suite (`src/utils/mahjong/`)
 - **Trainer** (`/mahjong/trainer`): 3-tier pipeline (`findScenarios` → `searchYakuRoute` bounded BFS → heuristic fallback). Uses `extractAllHandGroups` (cap 20) and `checkRyanmenWait`.

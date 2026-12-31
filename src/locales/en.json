@@ -680,6 +680,9 @@
     "labelAbilityText": "Ability Text",
     "labelFlavor": "Flavor",
     "labelRelatedCards": "Related Cards",
+    "officialEn": "Official EN",
+    "showOfficialEn": "Official EN",
+    "hideOfficialEn": "Hide EN",
     "cardTypes": {
       "Character": "Character",
       "Event": "Event",

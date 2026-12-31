@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { X } from "lucide-react";
 import { useLocale } from "../../contexts/LocaleContext";
@@ -15,7 +15,13 @@ export default function CardDetailModal({
 	cardTypeLocalePrefix,
 	effectLabelKey,
 }) {
-	const { t } = useLocale();
+	const { t, locale } = useLocale();
+	const hasEn = bilingual && Boolean(card.en_name || card.en_effect || card.en_feature || card.en_flavor);
+	const [showEn, setShowEn] = useState(locale === "en");
+
+	useEffect(() => {
+		setShowEn(locale === "en");
+	}, [card.cardno, locale]);
 
 	useEffect(() => {
 		const handler = (e) => { if (e.key === "Escape") onClose(); };
@@ -40,11 +46,28 @@ export default function CardDetailModal({
 						{bilingual && card.zh_name && (
 							<p className="text-xs text-white/80 truncate">{card.zh_name}</p>
 						)}
+						{hasEn && showEn && card.en_name && (
+							<p className="text-xs text-white/75 truncate">{card.en_name}</p>
+						)}
 						<p className="text-xs text-white/70">{card.cardno}</p>
 					</div>
-					<button onClick={onClose} className="ml-3 shrink-0 text-white/70 hover:text-white transition-colors">
-						<X size={18} />
-					</button>
+					<div className="ml-3 shrink-0 flex items-center gap-2">
+						{hasEn && (
+							<button
+								type="button"
+								onClick={() => setShowEn((v) => !v)}
+								className={`px-2 py-1 rounded-full text-[10px] font-bold transition-colors border ${
+									showEn
+										? "bg-white text-[var(--text-muted)] border-white"
+										: "text-white/85 border-white/40 hover:bg-white/15"
+								}`}>
+								{showEn ? t("enCardList.hideOfficialEn") : t("enCardList.showOfficialEn")}
+							</button>
+						)}
+						<button onClick={onClose} className="text-white/70 hover:text-white transition-colors">
+							<X size={18} />
+						</button>
+					</div>
 				</div>
 
 				<div className="p-5 flex flex-col gap-4">
@@ -123,8 +146,11 @@ export default function CardDetailModal({
 										{t("enCardList.labelTraits")}
 									</p>
 									<p className="text-xs text-[var(--text)]">{card.feature}</p>
-									{bilingual && card.zh_trait && (
-										<p className="text-xs text-[var(--text-muted)]">{card.zh_trait}</p>
+									{bilingual && (card.zh_trait || card.zh_feature) && (
+										<p className="text-xs text-[var(--text-muted)]">{card.zh_trait || card.zh_feature}</p>
+									)}
+									{hasEn && showEn && card.en_feature && (
+										<p className="text-xs text-[var(--text-secondary)] mt-0.5">{card.en_feature}</p>
 									)}
 								</div>
 							)}
@@ -162,6 +188,16 @@ export default function CardDetailModal({
 									{card.zh_effect}
 								</p>
 							)}
+							{hasEn && showEn && card.en_effect && (
+								<div className="mt-2 pt-2 border-t border-[var(--border)]">
+									<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-1">
+										{t("enCardList.officialEn")}
+									</p>
+									<p className="text-xs text-[var(--text-secondary)] whitespace-pre-line leading-relaxed">
+										{card.en_effect}
+									</p>
+								</div>
+							)}
 						</div>
 					)}
 
@@ -174,6 +210,11 @@ export default function CardDetailModal({
 							<p className="text-xs italic text-[var(--text-secondary)]">{card.flavor}</p>
 							{bilingual && card.zh_flavor && (
 								<p className="text-xs italic text-[var(--text-muted)] mt-1">{card.zh_flavor}</p>
+							)}
+							{hasEn && showEn && card.en_flavor && (
+								<p className="text-xs italic text-[var(--text-secondary)] mt-1 pt-1 border-t border-[var(--border)]">
+									{card.en_flavor}
+								</p>
 							)}
 						</div>
 					)}
