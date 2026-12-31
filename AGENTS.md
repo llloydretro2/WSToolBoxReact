@@ -46,7 +46,7 @@ WSToolBoxFrontend/
 │   ├── hooks/                # Shared hooks (e.g. useApiError, useCardSearch)
 │   ├── locales/              # zh.json & en.json (must stay key-symmetric)
 │   ├── data/pinnedMessage.md # Home pinned notice (loaded as raw markdown)
-│   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + cards/, home/, mahjong/, record/
+│   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + cards/, damage/, home/, mahjong/, record/
 │   ├── pages/                # Route-level page components
 │   └── utils/                # api.js, recordCsv.js, recordDraft.js + mahjong/, wsCardMaker/, wsDamage/
 ├── tests/

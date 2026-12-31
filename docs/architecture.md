@@ -68,7 +68,7 @@ Legacy flat routes redirect via `LEGACY_REDIRECTS` in `src/config/siteStructure.
   ```
 
 ### Damage Calculator (`/ws/damage`) & Card Maker (`/ws/card-maker`)
-- **Damage Calculator**: Pure-frontend engine in `src/utils/wsDamage/` (Monte Carlo `simulator.js` + MDP `dp.js:buildPolicySequence` + `stepSpecBuilder.js`). Tests & fixtures live in `tests/wsDamage/` (`npm run test:damage`).
+- **Damage Calculator**: Pure-frontend engine in `src/utils/wsDamage/` (Monte Carlo `simulator.js` + MDP `dp.js:buildPolicySequence` + `stepSpecBuilder.js`). UI modules live in `src/components/damage/` (`stepHelpers.js`, `FieldControls.jsx`, `StepCard.jsx`, `GroupPanel.jsx`, `VariableDefPanel.jsx`, `ResultPanels.jsx`, `InteractiveSession.jsx`). Tests & fixtures live in `tests/wsDamage/` (`npm run test:damage`).
 - **Card Maker**: Canvas renderer in `src/utils/wsCardMaker/{layout,renderer}.js`; live frame assets live in `public/assets/card-maker/`.
 
 ### Mobile / Capacitor
