@@ -42,7 +42,7 @@ Legacy flat routes redirect via `LEGACY_REDIRECTS` in `src/config/siteStructure.
 - Built entirely with Tailwind CSS + Headless UI `Menu` (with portal `anchor` positioning for desktop group and account dropdowns) — zero MUI dependencies.
 
 ### Match Records (`/ws/record`)
-- Two tabs (Create / Query) backed by `src/pages/Record.jsx`, `src/components/record/` (`AnalysisDialog`, `CommittedField`, `SeriesCombobox`, `FieldCapsule`, `RecordCard` memoized, `TagSelector`, `DateRangePicker`, `StatsCard`, `exportModules`, `PortalDropdown`, `RecordDialog`, `ActiveFilters`, `Highlight`), and pure modules `src/utils/{recordDraft,recordCsv,recordStats,recordMatrixPng}.js`.
+- Two tabs (Create / Query) backed by `src/pages/Record.jsx`, `src/components/record/` (`RecordCreateTab`, `RecordQueryTab`, `TagsPanel`, `RecordDialogs`, `AnalysisDialog`, `CommittedField`, `SeriesCombobox`, `FieldCapsule`, `RecordCard` memoized, `TagSelector`, `DateRangePicker`, `StatsCard`, `exportModules`, `PortalDropdown`, `RecordDialog`, `ActiveFilters`, `Highlight`), and pure modules `src/utils/{recordDraft,recordCsv,recordStats,recordMatrixPng}.js`.
 - **Single metric source**: All stats and analysis tabs must compute from `searchedRecords` (date + deck + tag + search filters applied), never raw `records`. Pure stats live in `recordStats.js` with unit tests in `tests/record/test-recordStats.js`.
 - **Dialogs**: Always wrap modals in `RecordDialog` (Headless UI Dialog) with conditional rendering `{cond && <RecordDialog open ...>}`. Keep the offscreen `StatsCard` node used by `html-to-image` outside `RecordDialog` so it is not marked `inert`.
 - **Bundle splitting**: Keep `react-day-picker` (`React.lazy`) and `html-to-image` (dynamic `import()`) off the top-level bundle.

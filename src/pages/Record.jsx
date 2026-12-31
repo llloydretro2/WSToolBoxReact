@@ -1,6 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue, Suspense, lazy } from "react";
-import PropTypes from "prop-types";
-import { Trophy, X as XIcon, Swords, User, RotateCcw, ChevronDown, Trash2, TrendingUp, LayoutGrid, Layers, ArrowLeftRight, Pencil, Tag, Plus, Check, Rows3, Download } from "lucide-react";
+import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from "react";
 import { apiRequest } from "../utils/api.js";
 import { useLocale } from "../contexts/LocaleContext";
 import { useAuth } from "../contexts/AuthContext";
@@ -8,12 +6,6 @@ import {
 	DRAFT_KEY, VIEW_KEY, CLEAR_ON_SUBMIT, EMPTY_FORM,
 	emptyForm, writeJSON, presetRange, clearLegacyKeys, loadPersisted, draftToFormState,
 } from "../utils/recordDraft.js";
-import CommittedField from "../components/record/CommittedField.jsx";
-import SeriesCombobox from "../components/record/SeriesCombobox.jsx";
-import TagSelector from "../components/record/TagSelector.jsx";
-import RecordCard from "../components/record/RecordCard.jsx";
-import ActiveFilters from "../components/record/ActiveFilters.jsx";
-import RecordDialog from "../components/record/RecordDialog.jsx";
 import { buildCsv, downloadCsv, CSV_COLUMNS } from "../utils/recordCsv.js";
 import { exportMatrixPng } from "../utils/recordMatrixPng.js";
 import {
@@ -30,11 +22,17 @@ import {
 	computeCardStats,
 } from "../utils/recordStats.js";
 import AnalysisDialog from "../components/record/AnalysisDialog.jsx";
-import StatsCardView, { EXPORT_CARD_BG } from "../components/record/StatsCard.jsx";
+import RecordCreateTab from "../components/record/RecordCreateTab.jsx";
+import RecordQueryTab from "../components/record/RecordQueryTab.jsx";
+import {
+	ExportDialog,
+	EditRecordDialog,
+	RenameDialog,
+	DeleteRecordDialog,
+	ResetDialog,
+} from "../components/record/RecordDialogs.jsx";
+import { EXPORT_CARD_BG } from "../components/record/StatsCard.jsx";
 import { EXPORT_MODULE_IDS } from "../components/record/exportModules.js";
-
-// react-day-picker 只在「自定义」日期区间下才用得上，懒加载把它移出 Record 的首次加载。
-const DateRangePicker = lazy(() => import("../components/record/DateRangePicker.jsx"));
 
 // 把一条新录入的卡组名并进本地历史：已存在就 count+1 并前移，不存在就插到最前。
 // 保持「常用的排前面」这个排序语义，与后端 /deck-names 一致。
@@ -57,16 +55,14 @@ const REQUIRED_FIELDS = [
 	["opponentSeries",   "record.form.opponentSeries"],
 ];
 
-
+const suggestFor = (rows, series) => {
+	const scoped = series ? rows.filter((r) => r.series === series) : rows;
+	return scoped.map((r) => ({ value: r.deck, count: r.count }));
+};
 
 const Record = () => {
 	const { t } = useLocale();
 	const { user } = useAuth();
-
-	const EXPORT_MODULES = EXPORT_MODULE_IDS.map(m => ({
-		...m,
-		label: t(`record.exportModules.${m.id}`) || m.id,
-	}));
 
 	// 存档只读一次，供下面各 state 的惰性初始化共用
 	const bootRef = useRef(null);
@@ -86,13 +82,29 @@ const Record = () => {
 	const [formState, setFormState] = useState(() => draftToFormState(boot.draft));
 	const [editDialog, setEditDialog] = useState({ open: false, record: null });
 	const [editFormState, setEditFormState] = useState({});
+	const [deleteDialog, setDeleteDialog] = useState({ open: false, record: null });
+	const [resetDialogOpen, setResetDialogOpen] = useState(false);
+	const [exportDialog, setExportDialog] = useState(() => ({
+		open: false,
+		step: "select",
+		selected: EXPORT_MODULE_IDS.map((m) => m.id),
+	}));
+	const cardRef = useRef(null);
+	const [startDate, setStartDate] = useState(boot.range.start);
+	const [endDate, setEndDate] = useState(boot.range.end);
+	const [tags, setTags] = useState([]);
+	const [renameDialog, setRenameDialog] = useState({ open: false, field: "playerDeckName", oldValue: "", newValue: "" });
+	const [toast, setToast] = useState(null);
+	const [analysisDialogOpen, setAnalysisDialogOpen] = useState(false);
+	const [analysisTab, setAnalysisTab] = useState(0);
+	const [seriesSort, setSeriesSort] = useState("total");
+	const [trendPeriod, setTrendPeriod] = useState("month");
+	const [deckFilter, setDeckFilter] = useState(null);
+	const [tagFilter, setTagFilter] = useState(null);
+	const [visibleCount, setVisibleCount] = useState(20);
+	const [searchQuery, setSearchQuery] = useState("");
 
 	// 选了系列就只推荐该系列下用过的卡组；未选系列时给全量。
-	// 组件本身不做这个判断——过滤策略属于业务，留在页面里。
-	const suggestFor = (rows, series) => {
-		const scoped = series ? rows.filter((r) => r.series === series) : rows;
-		return scoped.map((r) => ({ value: r.deck, count: r.count }));
-	};
 	const playerDeckSuggestions = useMemo(
 		() => suggestFor(deckNames.player, formState.playerSeries),
 		[deckNames.player, formState.playerSeries]
@@ -126,17 +138,62 @@ const Record = () => {
 		opponentSeries:   useRef(null),
 	};
 
-	// 持久化由下方的 debounce effect 统一负责，这里只改 state。
-	// 旧实现在这里同步 setItem，等于备注每敲一个字符就阻塞主线程写一次盘。
 	const updateFormField = (field, value) => {
 		setFormState((prev) => ({ ...prev, [field]: value }));
+	};
+
+	const historyAbortRef = useRef(null);
+	useEffect(() => () => historyAbortRef.current?.abort(), []);
+
+	const getHistory = async ({ start = startDate, end = endDate } = {}) => {
+		historyAbortRef.current?.abort();
+		const controller = new AbortController();
+		historyAbortRef.current = controller;
+		setFetchError(false);
+		try {
+			const params = new URLSearchParams();
+			if (start) params.set("startDate", new Date(start).toISOString());
+			if (end)   params.set("endDate",   new Date(end).toISOString());
+			const qs = params.toString();
+			const res = await apiRequest(`/api/matches/history${qs ? `?${qs}` : ""}`, {
+				signal: controller.signal,
+			});
+			const data = await res.json();
+			setRawRecords(data);
+			hasFetchedRef.current = true;
+		} catch (err) {
+			if (err?.name === "AbortError") return;
+			console.error("Error fetching match records:", err);
+			setFetchError(true);
+		} finally {
+			if (historyAbortRef.current === controller) {
+				setLoading(false);
+			}
+		}
+	};
+
+	// 卡组名历史，供创建表单的输入补全。
+	const fetchDeckNames = async () => {
+		try {
+			const res = await apiRequest("/api/matches/deck-names");
+			setDeckNames(await res.json());
+		} catch (err) {
+			console.error("获取卡组名历史失败:", err);
+		}
+	};
+
+	const fetchTags = async () => {
+		try {
+			const res = await apiRequest("/api/tags");
+			setTags(await res.json());
+		} catch (err) {
+			console.error("获取标签失败:", err);
+		}
 	};
 
 	// 挂载后的一次性收尾：旧格式迁移 + 首次拉取历史
 	useEffect(() => {
 		if (boot.isLegacy) {
-			// 必须先写新格式再删旧 key：反过来的话，两者之间的窗口里
-			// 进程被杀就会两边都没有，用户的在途草稿凭空消失。
 			writeJSON(DRAFT_KEY, draftRef.current);
 			writeJSON(VIEW_KEY, {
 				tabValue: boot.tabValue,
@@ -147,25 +204,14 @@ const Record = () => {
 			clearLegacyKeys();
 		}
 
-		// 直接用 boot.range，不依赖 state：日期已在首帧就位，
-		// 旧代码在这里调无参 getHistory()，闭包里的 startDate 还是 null，
-		// 导致恢复自定义区间时拉的是全量记录；而本该兜底的 [startDate, endDate] effect
-		// 又被尚未置位的 hasFetchedRef 挡住，筛选条件就被静默丢弃了。
 		if (boot.tabValue === 1) getHistory(boot.range);
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
-	const [deleteDialog, setDeleteDialog] = useState({ open: false, record: null });
-	const [resetDialogOpen, setResetDialogOpen] = useState(false);
-	const [exportDialog, setExportDialog] = useState({ open: false, step: "select", selected: EXPORT_MODULES.map((m) => m.id) });
-	const cardRef = useRef(null);
-	const [startDate, setStartDate] = useState(boot.range.start);
-	const [endDate, setEndDate] = useState(boot.range.end);
 
-	// 挂载时加载标签库（创建表单 Tab 0 也需要）
+	// 挂载时加载标签库与卡组名历史（创建表单 Tab 0 也需要）
 	useEffect(() => { fetchTags(); fetchDeckNames(); }, []); // mount-only
 
 	// ── 草稿写入 ──────────────────────────────────────────────────────────────
 	// debounce 400ms，避免逐字符写盘；draftRef 供离开页面时的兜底 flush 读取最新值。
-	// 首帧的 state 已经是恢复后的值，所以这些 effect 在挂载时跑一次是幂等的，无需守卫。
 	const draftRef = useRef(formState);
 	draftRef.current = formState;
 
@@ -174,8 +220,7 @@ const Record = () => {
 		return () => clearTimeout(id);
 	}, [formState]);
 
-	// 离开页面时兜底：debounce 可能还没到期。只靠卸载 cleanup 不够稳
-	// （浏览器直接杀进程、标签页崩溃都拿不到），所以 pagehide / visibilitychange 一起挂。
+	// 离开页面时兜底：debounce 可能还没到期。
 	useEffect(() => {
 		const flush = () => writeJSON(DRAFT_KEY, draftRef.current);
 		const onVisibility = () => { if (document.visibilityState === "hidden") flush(); };
@@ -184,7 +229,7 @@ const Record = () => {
 		return () => {
 			window.removeEventListener("pagehide", flush);
 			document.removeEventListener("visibilitychange", onVisibility);
-			flush();   // 路由切走时也存一次
+			flush();
 		};
 	}, []);
 
@@ -211,8 +256,6 @@ const Record = () => {
 	const applyPreset = (preset) => {
 		setDatePreset(preset);
 		setVisibleCount(20);
-		// 自定义：区间由日历选择器决定，这里不动日期，否则会新建 Date 对象
-		// 触发上面的 [startDate, endDate] effect 白拉一次
 		if (preset === "custom") return;
 		const { start, end } = presetRange(preset);
 		setStartDate(start);
@@ -221,102 +264,119 @@ const Record = () => {
 		getHistory({ start, end });
 	};
 
-	// 日期过滤由服务端完成，rawRecords 已是过滤后结果
-	const records = rawRecords;
+	const toastTimerRef = useRef(null);
+	const showToast = (message, type = "success", action = null) => {
+		if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+		setToast({ message, type, action });
+		toastTimerRef.current = setTimeout(() => setToast(null), action ? 6000 : 3000);
+	};
+	useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
-	// 标签管理
-	const [tags, setTags] = useState([]);
-	const [tagsPanel, setTagsPanel] = useState(false);
-	const [newTagInput, setNewTagInput] = useState("");
-	const [editingTag, setEditingTag] = useState(null);
-	const [editingTagValue, setEditingTagValue] = useState("");
-	const [deletingTag, setDeletingTag] = useState(null);
+	const handleCreateSubmit = async (e) => {
+		e.preventDefault();
 
-	// 卡组名历史，供创建表单的输入补全。刻意用独立接口而不是从 rawRecords 提取：
-	// rawRecords 受日期筛选限制，选了「近 7 天」就只剩那几个值，而且用户停在创建页时
-	// 可能根本还没拉过历史。
-	const fetchDeckNames = async () => {
+		// 手动必填校验：胶囊态下 input 不在 DOM 里，原生 required 不会触发。
+		const missing = REQUIRED_FIELDS.find(
+			([f]) => !String(formState[f] ?? "").trim()
+		);
+		if (missing) {
+			const [field, labelKey] = missing;
+			showToast(t("record.form.requiredMissing", { field: t(labelKey) }), "error");
+			fieldRefs[field].current?.unlock();
+			return;
+		}
+
+		const userName = user?.username;
+		if (!userName) {
+			console.error("未登录或无法获取用户名，提交记录失败");
+			return;
+		}
+		const data = {
+			userName,
+			playerDeckName: formState.playerDeckName.trim(),
+			opponentDeckName: formState.opponentDeckName.trim(),
+			playerSeries: formState.playerSeries.trim(),
+			opponentSeries: formState.opponentSeries.trim(),
+			result: formState.result.trim(),
+			goesFirst: formState.goesFirst,
+			tags: formState.tags,
+		};
+		if (formState.notes.trim()) data.notes = formState.notes.trim();
+
 		try {
-			const res = await apiRequest("/api/matches/deck-names");
-			setDeckNames(await res.json());
+			const res = await apiRequest(`/api/matches/create`, {
+				method: "POST",
+				body: JSON.stringify(data),
+			});
+			await res.json();
+			setDeckNames((prev) => ({
+				player:   mergeDeckName(prev.player,   data.playerDeckName,   data.playerSeries),
+				opponent: mergeDeckName(prev.opponent, data.opponentDeckName, data.opponentSeries),
+			}));
+			setFormState((prev) => {
+				const next = { ...prev };
+				CLEAR_ON_SUBMIT.forEach((f) => { next[f] = EMPTY_FORM[f]; });
+				return next;
+			});
+			hasFetchedRef.current = false;
+			showToast(t("record.form.saved"), "success", {
+				label: t("record.form.viewRecords"),
+				onClick: () => { setTabValue(1); setLoading(true); getHistory({ start: startDate, end: endDate }); },
+			});
 		} catch (err) {
-			// 补全是锦上添花，失败不该打断录入，静默降级成纯手打
-			console.error("获取卡组名历史失败:", err);
+			console.error("Failed to submit record:", err);
 		}
 	};
 
-	const fetchTags = async () => {
-		try {
-			const res = await apiRequest("/api/tags");
-			setTags(await res.json());
-		} catch (err) {
-			console.error("获取标签失败:", err);
-		}
-	};
-
-	const handleCreateTag = async () => {
-		if (!newTagInput.trim()) return;
+	const handleCreateTag = async (name) => {
+		const trimmed = name.trim();
+		if (!trimmed) return false;
 		try {
 			const res = await apiRequest("/api/tags", {
 				method: "POST",
-				body: JSON.stringify({ name: newTagInput.trim() }),
+				body: JSON.stringify({ name: trimmed }),
 			});
-			if (res.status === 409) { showToast(t("record.tags.existsError"), "error"); return; }
+			if (res.status === 409) { showToast(t("record.tags.existsError"), "error"); return false; }
 			const data = await res.json();
 			setTags((prev) => [...prev, data.name].sort());
-			setNewTagInput("");
+			return true;
 		} catch (err) {
 			console.error("创建标签失败:", err);
 			showToast(t("record.tags.createError"), "error");
+			return false;
 		}
 	};
 
 	const handleDeleteTag = async (name) => {
 		try {
 			await apiRequest(`/api/tags/${encodeURIComponent(name)}`, { method: "DELETE" });
-			setTags((prev) => prev.filter((t) => t !== name));
+			setTags((prev) => prev.filter((tg) => tg !== name));
 			setRawRecords((prev) => prev.map((r) => ({ ...r, tags: (r.tags || []).filter((tg) => tg !== name) })));
-			setDeletingTag(null);
 			showToast(t("record.tags.deleteSuccess"));
+			return true;
 		} catch (err) {
 			console.error("删除标签失败:", err);
 			showToast(t("record.tags.deleteError"), "error");
+			return false;
 		}
 	};
 
-	const handleRenameTag = async (oldName) => {
-		const newName = editingTagValue.trim();
-		if (!newName || newName === oldName) { setEditingTag(null); return; }
+	const handleRenameTag = async (oldName, newName) => {
+		const trimmed = newName.trim();
+		if (!trimmed || trimmed === oldName) return;
 		try {
 			await apiRequest("/api/tags/rename", {
 				method: "PUT",
-				body: JSON.stringify({ oldName, newName }),
+				body: JSON.stringify({ oldName, newName: trimmed }),
 			});
-			setTags((prev) => prev.map((t) => t === oldName ? newName : t).sort());
-			setRawRecords((prev) => prev.map((r) => ({ ...r, tags: (r.tags || []).map((tg) => tg === oldName ? newName : tg) })));
-			setEditingTag(null);
+			setTags((prev) => prev.map((tg) => tg === oldName ? trimmed : tg).sort());
+			setRawRecords((prev) => prev.map((r) => ({ ...r, tags: (r.tags || []).map((tg) => tg === oldName ? trimmed : tg) })));
 			showToast(t("record.tags.renameSuccess"));
 		} catch (err) {
 			if (err?.status === 409) showToast(t("record.tags.existsError"), "error");
 			else showToast(t("record.tags.renameError"), "error");
-			setEditingTag(null);
 		}
 	};
-
-	// 批量重命名对话框
-	const [renameDialog, setRenameDialog] = useState({ open: false, field: "playerDeckName", oldValue: "", newValue: "" });
-	const [toast, setToast] = useState(null);
-
-	const toastTimerRef = useRef(null);
-	// action 可选：{ label, onClick }，用于「已保存 → 查看记录」这类后续动作。
-	// 带动作的 toast 停留久一点，否则用户还没来得及点就消失了。
-	const showToast = (message, type = "success", action = null) => {
-		// 不清旧定时器的话，连续两次操作时第一个定时器会把第二条 toast 提前掐掉
-		if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-		setToast({ message, type, action });
-		toastTimerRef.current = setTimeout(() => setToast(null), action ? 6000 : 3000);
-	};
-	useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
 	const handleBatchRename = async () => {
 		const { field, oldValue, newValue } = renameDialog;
@@ -359,8 +419,6 @@ const Record = () => {
 	const handleSaveEdit = async () => {
 		if (!editDialog.record) return;
 
-		// 与创建表单同一套必填校验。四个字段在后端 schema 里是 required，
-		// 直接提交空值会触发 runValidators 报 500，这里挡在前面。
 		const missing = REQUIRED_FIELDS.find(
 			([f]) => !String(editFormState[f] ?? "").trim()
 		);
@@ -385,15 +443,37 @@ const Record = () => {
 		}
 	};
 
-	// 分析对话框
-	const [analysisDialogOpen, setAnalysisDialogOpen] = useState(false);
-	const [analysisTab, setAnalysisTab] = useState(0);
-	const [seriesSort, setSeriesSort] = useState("total");
-	const [trendPeriod, setTrendPeriod] = useState("month");
-	const [deckFilter, setDeckFilter] = useState(null);
-	const [tagFilter, setTagFilter] = useState(null);
-	const [visibleCount, setVisibleCount] = useState(20);
-	const [searchQuery, setSearchQuery] = useState("");
+	const deleteRecord = async () => {
+		if (!deleteDialog.record) return;
+		try {
+			await apiRequest(`/api/matches/delete/${deleteDialog.record._id}`, {
+				method: "DELETE",
+			});
+			setRawRecords((prev) => prev.filter((record) => record._id !== deleteDialog.record._id));
+			setDeleteDialog({ open: false, record: null });
+		} catch (err) {
+			console.error("Failed to delete record:", err);
+		}
+	};
+
+	const resetForm = () => {
+		setFormState(emptyForm());
+		setResetDialogOpen(false);
+		writeJSON(DRAFT_KEY, emptyForm());
+	};
+
+	const resetMyInfo = () => {
+		updateFormField("playerDeckName", "");
+		updateFormField("playerSeries", "");
+	};
+
+	const resetOpponentInfo = () => {
+		updateFormField("opponentDeckName", "");
+		updateFormField("opponentSeries", "");
+	};
+
+	// ── 筛选与统计（严格基于 searchedRecords 单一数据源）──────────────────────────
+	const records = rawRecords;
 
 	const filteredRecords = useMemo(() => {
 		let result = records;
@@ -410,8 +490,6 @@ const Record = () => {
 		return result;
 	}, [records, deckFilter, tagFilter]);
 
-	// 搜索框保持即时响应，把 8 个统计 useMemo + 卡片列表的重算降到低优先级。
-	// 比手写 debounce 更合适：它推迟的是渲染调度，不是用户看到自己输入的时机。
 	const deferredQuery = useDeferredValue(searchQuery);
 
 	const searchedRecords = useMemo(() => {
@@ -424,12 +502,9 @@ const Record = () => {
 		);
 	}, [filteredRecords, deferredQuery]);
 
-	// 用户主动改变过滤条件时重置分页（不包含 records，避免编辑/创建/删除误触发）
 	useEffect(() => { setVisibleCount(20); }, [tagFilter, deckFilter, searchQuery]);
 
 	const summary = useMemo(() => computeSummary(searchedRecords), [searchedRecords]);
-	const { total: totalMatches, wins, losses, winRate } = summary;
-
 	const unknownSeriesLabel = t("record.display.unknownSeries");
 	const unknownDeckLabel = t("record.display.unknownDeck");
 
@@ -482,7 +557,6 @@ const Record = () => {
 			? `${startDate.toLocaleDateString()} – ${endDate.toLocaleDateString()}`
 			: t("record.filter.custom");
 
-	// 当前生效的筛选条件，集中显示一处（详见 ActiveFilters 注释）
 	const activeFilters = useMemo(() => {
 		const list = [];
 		if (datePreset !== "all") {
@@ -527,7 +601,6 @@ const Record = () => {
 		if (datePreset !== "all") applyPreset("all");
 	};
 
-	// 导出当前 searchedRecords —— 尊重全部筛选，与页面上「共 N 场」一致
 	const handleExportCsv = () => {
 		const header = Object.fromEntries(
 			CSV_COLUMNS.map((c) => [c.key, t(`record.export.csvHeaders.${c.key}`)])
@@ -537,17 +610,14 @@ const Record = () => {
 	};
 
 	const handleExportCard = async () => {
-		// 等待隐藏元素完成渲染
 		await new Promise((r) => setTimeout(r, 100));
 		if (!cardRef.current) return;
 		try {
-			// 动态 import：html-to-image 只在点「保存」这一下用得到，
-		// 静态 import 会把它压进每次进入战绩页的首包。
-		const { toPng } = await import("html-to-image");
-		const dataUrl = await toPng(cardRef.current, {
+			// 动态 import：html-to-image 只在点「保存」这一下用得到
+			const { toPng } = await import("html-to-image");
+			const dataUrl = await toPng(cardRef.current, {
 				pixelRatio: 2,
 				backgroundColor: EXPORT_CARD_BG,
-				// 明确指定元素完整尺寸，忽略视口裁切
 				width:  cardRef.current.offsetWidth,
 				height: cardRef.current.offsetHeight,
 			});
@@ -560,81 +630,7 @@ const Record = () => {
 		}
 	};
 
-	const resetForm = () => {
-		setFormState(emptyForm());
-		setResetDialogOpen(false);
-		// 只清表单草稿。日期筛选与当前页签属于视图状态，
-		// 「重置表单」不该把它们一起清掉（旧实现会）。
-		writeJSON(DRAFT_KEY, emptyForm());
-	};
-
-	// 局部重置：我方 / 对手
-	const resetMyInfo = () => {
-		updateFormField("playerDeckName", "");
-		updateFormField("playerSeries", "");
-	};
-
-	const resetOpponentInfo = () => {
-		updateFormField("opponentDeckName", "");
-		updateFormField("opponentSeries", "");
-	};
-
-
-
-	const deleteRecord = async () => {
-		if (!deleteDialog.record) return;
-
-		try {
-			await apiRequest(
-				`/api/matches/delete/${deleteDialog.record._id}`,
-				{
-					method: "DELETE",
-				}
-			);
-
-			// 乐观移除即可，不再全量重拉
-			setRawRecords((prev) =>
-				prev.filter((record) => record._id !== deleteDialog.record._id)
-			);
-			setDeleteDialog({ open: false, record: null });
-		} catch (err) {
-			console.error("Failed to delete record:", err);
-		}
-	};
-
 	const exportMatrixPNG = () => exportMatrixPng(matchupMatrix, t("record.stats.matchupTitle"));
-
-	const historyAbortRef = useRef(null);
-	useEffect(() => () => historyAbortRef.current?.abort(), []);
-
-	const getHistory = async ({ start = startDate, end = endDate } = {}) => {
-		historyAbortRef.current?.abort();
-		const controller = new AbortController();
-		historyAbortRef.current = controller;
-		setFetchError(false);
-		try {
-			const params = new URLSearchParams();
-			if (start) params.set("startDate", new Date(start).toISOString());
-			if (end)   params.set("endDate",   new Date(end).toISOString());
-			const qs = params.toString();
-			const res = await apiRequest(`/api/matches/history${qs ? `?${qs}` : ""}`, {
-				signal: controller.signal,
-			});
-			const data = await res.json();
-			setRawRecords(data);
-			hasFetchedRef.current = true;
-		} catch (err) {
-			if (err?.name === "AbortError") return;
-			console.error("Error fetching match records:", err);
-			// 不设错误态的话，loading 转 false 后会掉进「暂无对战记录，先去创建一条吧」，
-			// 断网时用户看到的是「你还没有记录」而不是「加载失败」。
-			setFetchError(true);
-		} finally {
-			if (historyAbortRef.current === controller) {
-				setLoading(false);
-			}
-		}
-	};
 
 	return (
 		<div className="max-w-5xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
@@ -653,6 +649,7 @@ const Record = () => {
 					)}
 				</div>
 			)}
+
 			<div className="mb-8">
 				<h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text)] leading-none">
 					{t("record.title")}
@@ -669,949 +666,159 @@ const Record = () => {
 						onClick={() => {
 							if (index === 1 && !hasFetchedRef.current) getHistory();
 							if (index === 1) fetchTags();
-							setTabValue(index);   // 持久化交给上方的 VIEW_KEY effect
+							setTabValue(index);
 						}}
 						className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all duration-200
 							${tabValue === index
 								? "bg-white text-[var(--text-muted)] shadow-sm"
 								: "text-[var(--text-muted)] opacity-50 hover:opacity-80"
-							}`}
-					>
+							}`}>
 						{label}
 					</button>
 				))}
 			</div>
 
 			{tabValue === 0 && (
-				<form
-					onSubmit={async (e) => {
-						e.preventDefault();
-
-						// 手动必填校验：胶囊态下 input 不在 DOM 里，原生 required 不会触发。
-						// 只报第一个缺失项并聚焦过去，逐个补比一次列一串更好操作。
-						const missing = REQUIRED_FIELDS.find(
-							([f]) => !String(formState[f] ?? "").trim()
-						);
-						if (missing) {
-							const [field, labelKey] = missing;
-							showToast(t("record.form.requiredMissing", { field: t(labelKey) }), "error");
-							fieldRefs[field].current?.unlock();
-							return;
-						}
-
-						const data = {};
-						const userName = user?.username;
-						if (!userName) {
-							console.error("未登录或无法获取用户名，提交记录失败");
-							return;
-						}
-						data.userName = userName;
-						data.playerDeckName = formState.playerDeckName.trim();
-						data.opponentDeckName = formState.opponentDeckName.trim();
-						data.playerSeries = formState.playerSeries.trim();
-						data.opponentSeries = formState.opponentSeries.trim();
-						data.result = formState.result.trim();
-						data.goesFirst = formState.goesFirst;
-						data.tags = formState.tags;
-						if (formState.notes.trim()) data.notes = formState.notes.trim();
-
-						try {
-							const res = await apiRequest(
-								`/api/matches/create`,
-								{
-									method: "POST",
-									body: JSON.stringify(data),
-								}
-							);
-						await res.json();
-						// 把刚录入的两个卡组名并入本地历史，下一条就能补全到，
-						// 不必为一条记录再拉一次 /deck-names
-						setDeckNames((prev) => ({
-							player:   mergeDeckName(prev.player,   data.playerDeckName,   data.playerSeries),
-							opponent: mergeDeckName(prev.opponent, data.opponentDeckName, data.opponentSeries),
-						}));
-							// 保存后清空「对战结果」与「先后攻」，避免下一条记录沿用上次的值导致误录；
-							// 其余字段（卡组/系列/标签等）保留以便连续录入同一组对局。
-							// localStorage 由 DRAFT_KEY 的 debounce effect 同步，无需在此手动 remove。
-							setFormState((prev) => {
-								const next = { ...prev };
-								CLEAR_ON_SUBMIT.forEach((f) => { next[f] = EMPTY_FORM[f]; });
-								return next;
-							});
-							// 停在创建表单，方便连录同一场比赛的下一轮——这本来就是上面
-							// 「保留卡组/系列/标签」的意图，跳到查询页反而把它打断了。
-							// 列表只标记为待刷新：用户还在创建页看不到列表，此刻重拉是白费。
-							// （必须重拉而非乐观插入：日期筛选在服务端，新记录可能落在当前区间之外。）
-							hasFetchedRef.current = false;
-							showToast(t("record.form.saved"), "success", {
-								label: t("record.form.viewRecords"),
-								onClick: () => { setTabValue(1); setLoading(true); getHistory({ start: startDate, end: endDate }); },
-							});
-						} catch (err) {
-							console.error("Failed to submit record:", err);
-						}
-					}}
-					className="flex flex-col gap-5">
-
-					{/* ── Player vs Opponent ────────────────────────── */}
-					<div className="relative">
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-							{/* My Info */}
-							<div className="border border-[var(--border)] border-t-[3px] border-t-[var(--text-muted)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
-								<div className="flex items-center justify-between mb-4">
-									<div className="flex items-center gap-1.5">
-										<User size={14} className="shrink-0" style={{ color: "var(--text-muted)" }} />
-										<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)]">
-											{t("record.form.myInfo")}
-										</span>
-									</div>
-									<button
-										type="button"
-										title={t("record.resetMyInfo")}
-										onClick={resetMyInfo}
-										className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors">
-										<RotateCcw size={14} />
-									</button>
-								</div>
-								<div className="mb-4">
-									<CommittedField
-										ref={fieldRefs.playerDeckName}
-										id="playerDeckName"
-										name="playerDeckName"
-										label={t("record.form.myDeckName")}
-										clearLabel={t("record.form.clearField")}
-										value={formState.playerDeckName}
-										onChange={(v) => updateFormField("playerDeckName", v)}
-										suggestions={playerDeckSuggestions}
-									/>
-								</div>
-								<SeriesCombobox
-									ref={fieldRefs.playerSeries}
-									id="playerSeries"
-									name="playerSeries"
-									label={t("record.form.mySeries")}
-									clearLabel={t("record.form.clearField")}
-									value={formState.playerSeries}
-									onChange={(key) => updateFormField("playerSeries", key ?? "")}
-								/>
-							</div>
-
-							{/* Opponent Info */}
-							<div className="border border-[var(--border)] border-t-[3px] border-t-[var(--text-muted)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
-								<div className="flex items-center justify-between mb-4">
-									<div className="flex items-center gap-1.5">
-										<User size={14} className="shrink-0" style={{ color: "var(--text-muted)" }} />
-										<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)]">
-											{t("record.form.opponentInfo")}
-										</span>
-									</div>
-									<button
-										type="button"
-										title={t("record.resetOpponentInfo")}
-										onClick={resetOpponentInfo}
-										className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors">
-										<RotateCcw size={14} />
-									</button>
-								</div>
-								<div className="mb-4">
-									<CommittedField
-										ref={fieldRefs.opponentDeckName}
-										id="opponentDeckName"
-										name="opponentDeckName"
-										label={t("record.form.opponentDeckName")}
-										clearLabel={t("record.form.clearField")}
-										value={formState.opponentDeckName}
-										onChange={(v) => updateFormField("opponentDeckName", v)}
-										suggestions={opponentDeckSuggestions}
-									/>
-								</div>
-								<SeriesCombobox
-									ref={fieldRefs.opponentSeries}
-									id="opponentSeries"
-									name="opponentSeries"
-									label={t("record.form.opponentSeries")}
-									clearLabel={t("record.form.clearField")}
-									value={formState.opponentSeries}
-									onChange={(key) => updateFormField("opponentSeries", key ?? "")}
-								/>
-							</div>
-						</div>
-
-						{/* VS badge */}
-						<div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10
-							w-11 h-11 rounded-full bg-[var(--text)] text-[var(--background)]
-							flex items-center justify-center
-							font-black text-[0.7rem] tracking-widest select-none
-							shadow-[0_2px_10px_rgba(0,0,0,0.18)] border-2 border-white/60">
-							VS
-						</div>
-					</div>
-
-					{/* ── Result selector ───────────────────────────── */}
-					<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
-						<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] block mb-3">
-							{t("record.form.resultLabel")}
-						</span>
-						<div className="flex gap-3">
-							<button
-								type="button"
-								onClick={() => updateFormField("result", formState.result === "win" ? "" : "win")}
-								className={`flex-1 flex flex-col items-center gap-1.5 py-3 sm:py-4 rounded-xl border-2 font-bold text-sm transition-all
-									${formState.result === "win"
-										? "bg-[var(--success)] border-[var(--success)] text-white"
-										: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-									}`}>
-								<Trophy size={18} className="hidden sm:block" />
-								{t("record.form.result.win")}
-							</button>
-							<button
-								type="button"
-								onClick={() => updateFormField("result", formState.result === "lose" ? "" : "lose")}
-								className={`flex-1 flex flex-col items-center gap-1.5 py-3 sm:py-4 rounded-xl border-2 font-bold text-sm transition-all
-									${formState.result === "lose"
-										? "bg-[var(--error)] border-[var(--error)] text-white"
-										: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-									}`}>
-								<XIcon size={18} className="hidden sm:block" />
-								{t("record.form.result.lose")}
-							</button>
-							<button
-								type="button"
-								onClick={() => updateFormField("result", formState.result === "doubleLose" ? "" : "doubleLose")}
-								className={`flex-1 flex flex-col items-center gap-1.5 py-3 sm:py-4 rounded-xl border-2 font-bold text-sm transition-all
-									${formState.result === "doubleLose"
-										? "bg-[var(--draw)] border-[var(--draw)] text-white"
-										: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-									}`}>
-								<Swords size={18} className="hidden sm:block" />
-								{t("record.form.result.doubleLose")}
-							</button>
-						</div>
-					</div>
-
-					{/* ── Goes first ────────────────────────────────── */}
-					<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
-						<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] block mb-3">
-							{t("record.form.goesFirst.label")}
-						</span>
-						<div className="flex gap-2">
-							{[
-								{ value: true,  label: t("record.form.goesFirst.first") },
-								{ value: false, label: t("record.form.goesFirst.second") },
-							].map(({ value, label }) => (
-								<button
-									key={String(value)}
-									type="button"
-									onClick={() => updateFormField("goesFirst", formState.goesFirst === value ? null : value)}
-									className={`flex-1 py-2 rounded-xl border-2 font-bold text-sm transition-all ${
-										formState.goesFirst === value
-											? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-											: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-									}`}>
-									{label}
-								</button>
-							))}
-						</div>
-					</div>
-
-					{/* ── Match details ─────────────────────────────── */}
-					<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md flex flex-col gap-4">
-						{tags.length > 0 && (
-							<div className="flex flex-col gap-1.5">
-								<label className="text-[11px] font-bold text-[var(--text-secondary)]">{t("record.form.tagsLabel")}</label>
-								<TagSelector
-									selected={formState.tags}
-									available={tags}
-									onChange={(v) => updateFormField("tags", v)} />
-							</div>
-						)}
-						<div className="flex flex-col gap-1.5">
-							<label htmlFor="notes" className="text-[11px] font-bold text-[var(--text-secondary)]">
-								{t("record.form.notes")}
-							</label>
-							<textarea
-								id="notes"
-								name="notes"
-								rows={3}
-								value={formState.notes}
-								onChange={(e) => updateFormField("notes", e.target.value)}
-								className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors resize-none"
-							/>
-						</div>
-					</div>
-
-					{/* ── Actions ───────────────────────────────────── */}
-					<div className="flex flex-col items-center gap-2">
-						<button
-							type="submit"
-							className="w-full py-2.5 rounded-xl bg-[var(--text-muted)] text-white font-bold text-sm hover:bg-[var(--text-secondary)] transition-colors">
-							{t("record.form.submitButton")}
-						</button>
-						<button
-							type="button"
-							onClick={() => setResetDialogOpen(true)}
-							className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
-							{t("record.form.resetButton")}
-						</button>
-					</div>
-				</form>
+				<RecordCreateTab
+					formState={formState}
+					onFieldChange={updateFormField}
+					onSubmit={handleCreateSubmit}
+					onResetMyInfo={resetMyInfo}
+					onResetOpponentInfo={resetOpponentInfo}
+					onOpenResetDialog={() => setResetDialogOpen(true)}
+					fieldRefs={fieldRefs}
+					playerDeckSuggestions={playerDeckSuggestions}
+					opponentDeckSuggestions={opponentDeckSuggestions}
+					tags={tags}
+					t={t}
+				/>
 			)}
 
 			{tabValue === 1 && (
-				<div>
-					{/* ── Filter bar ─────────────────────────────── */}
-					<div className="mb-5">
-						<div className="flex items-center gap-2 flex-wrap">
-							{[
-								{ key: "all",    label: t("record.filter.all") },
-								{ key: "7d",     label: t("record.filter.last7") },
-								{ key: "30d",    label: t("record.filter.last30") },
-								{ key: "custom", label: t("record.filter.custom") },
-							].map(({ key, label }) => (
-								<button
-									key={key}
-									onClick={() => applyPreset(key)}
-									className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors ${
-										datePreset === key
-											? "bg-[var(--text-muted)] text-white"
-											: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-									}`}>
-									{label}
-								</button>
-							))}
-							<div className="ml-auto flex items-center gap-1.5">
-								<button
-									onClick={() => setCompact((v) => !v)}
-									title={t("record.display.compactView")}
-									className={`p-1.5 rounded-full border transition-colors ${
-										compact
-											? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-											: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-									}`}>
-									<Rows3 size={14} />
-								</button>
-								<button
-									onClick={() => setTagsPanel((v) => !v)}
-									title={t("record.tags.panelButton")}
-									className={`p-1.5 rounded-full border transition-colors ${
-										tagsPanel
-											? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-											: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-									}`}>
-									<Tag size={14} />
-								</button>
-								<button
-									onClick={() => setRenameDialog((d) => ({ ...d, open: true }))}
-									title={t("record.rename.button")}
-									className="p-1.5 rounded-full border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)] transition-colors">
-									<ArrowLeftRight size={14} />
-								</button>
-								<button
-									onClick={() => { setLoading(true); getHistory({ start: startDate, end: endDate }); }}
-									title={t("record.form.refreshButton")}
-									className="p-1.5 rounded-full border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)] transition-colors">
-									<RotateCcw size={14} />
-								</button>
-							</div>
-						</div>
-
-						{datePreset === "custom" && (
-							<div className="mt-3">
-								<Suspense fallback={<div className="h-[38px] rounded-xl border border-[var(--border)]" />}>
-									<DateRangePicker
-										startDate={startDate}
-										endDate={endDate}
-										onStartChange={setStartDate}
-										onEndChange={setEndDate}
-										t={t}
-									/>
-								</Suspense>
-							</div>
-						)}
-
-						{/* ── Search input ─────────────────────────── */}
-						<div className="relative mt-3">
-							<input
-								value={searchQuery}
-								onChange={(e) => setSearchQuery(e.target.value)}
-								placeholder={t("record.search.placeholder")}
-								className="w-full bg-transparent border border-[var(--border)] rounded-xl px-4 py-2 pr-8 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
-							/>
-							{searchQuery && (
-								<button
-									onClick={() => setSearchQuery("")}
-									className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
-									<XIcon size={13} />
-								</button>
-							)}
-						</div>
-
-						{/* ── Tags panel ───────────────────────────── */}
-						{tagsPanel && (
-							<div className="mt-3 border border-[var(--border)] rounded-2xl p-4 bg-white/70 backdrop-blur-md">
-								<div className="flex items-center gap-3 mb-3">
-									<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("record.tags.panelTitle")}</span>
-									<div className="flex-1 border-t border-[var(--border)]" />
-								</div>
-
-								{/* Create new tag */}
-								<div className="flex gap-2 mb-3">
-									<input
-										value={newTagInput}
-										onChange={(e) => setNewTagInput(e.target.value)}
-										onKeyDown={(e) => e.key === "Enter" && handleCreateTag()}
-										placeholder={t("record.tags.inputPlaceholder")}
-										className="flex-1 bg-transparent border border-[var(--border)] rounded-lg px-3 py-1.5 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors" />
-									<button
-										onClick={handleCreateTag}
-										disabled={!newTagInput.trim()}
-										className="px-3 py-1.5 rounded-lg bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-										<Plus size={14} />
-									</button>
-								</div>
-
-								{/* Tag list */}
-								{tags.length === 0 ? (
-									<p className="text-sm text-[var(--text-muted)] text-center py-2">{t("record.tags.empty")}</p>
-								) : (
-									<div className="flex flex-col gap-1.5">
-										{tags.map((tag) => (
-											<div key={tag} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--card-background)]">
-												{editingTag === tag ? (
-													<input
-														autoFocus
-														value={editingTagValue}
-														onChange={(e) => setEditingTagValue(e.target.value)}
-														onKeyDown={(e) => {
-															if (e.key === "Enter") handleRenameTag(tag);
-															if (e.key === "Escape") setEditingTag(null);
-														}}
-														className="flex-1 bg-transparent border-b border-[var(--text-muted)] text-sm text-[var(--text)] focus:outline-none" />
-												) : deletingTag === tag ? (
-													<span className="flex-1 text-sm font-medium text-[var(--error)]">
-														{t("record.tags.confirmDelete", { name: tag })}
-													</span>
-												) : (
-													<span className="flex-1 text-sm font-medium text-[var(--text)]">{tag}</span>
-												)}
-
-												{editingTag === tag ? (
-													<>
-														<button onClick={() => handleRenameTag(tag)} className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"><Check size={13} /></button>
-														<button onClick={() => setEditingTag(null)} className="text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"><XIcon size={13} /></button>
-													</>
-												) : deletingTag === tag ? (
-													<>
-														<button onClick={() => handleDeleteTag(tag)} className="text-[11px] font-bold text-[var(--error)] hover:text-red-700 transition-colors">{t("record.tags.yes")}</button>
-														<button onClick={() => setDeletingTag(null)} className="text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">{t("record.tags.no")}</button>
-													</>
-												) : (
-													<>
-														<button onClick={() => { setEditingTag(tag); setEditingTagValue(tag); setDeletingTag(null); }} className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"><Pencil size={13} /></button>
-														<button onClick={() => { setDeletingTag(tag); setEditingTag(null); }} className="text-[var(--text-muted)] hover:text-[var(--reset)] transition-colors"><Trash2 size={13} /></button>
-													</>
-												)}
-											</div>
-										))}
-									</div>
-								)}
-							</div>
-						)}
-					</div>
-
-					{/* ── Export dialog ─────────────────────────── */}
-				{exportDialog.open && exportDialog.step === "select" && (
-					<RecordDialog open onClose={() => setExportDialog((d) => ({ ...d, open: false, step: "select" }))} panelClassName="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4 flex flex-col gap-4">
-						<p className="text-base font-bold text-[var(--text)]">{t("record.export.title")}</p>
-						<div className="flex flex-col gap-1.5">
-							{EXPORT_MODULES.map((m) => (
-								<label key={m.id} className="flex items-center gap-3 cursor-pointer py-1">
-									<input
-										type="checkbox"
-										checked={exportDialog.selected.includes(m.id)}
-										onChange={(e) => setExportDialog((d) => ({
-											...d,
-											selected: e.target.checked
-												? [...d.selected, m.id]
-												: d.selected.filter((id) => id !== m.id),
-										}))}
-										className="w-4 h-4 accent-[var(--text-muted)]"
-									/>
-									<span className="text-sm text-[var(--text)]">{m.label}</span>
-								</label>
-							))}
-						</div>
-						<div className="flex gap-2 pt-1">
-							<button onClick={() => setExportDialog((d) => ({ ...d, open: false, step: "select" }))}
-								className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
-								{t("record.export.cancel")}
-							</button>
-							<button
-								onClick={() => setExportDialog((d) => ({ ...d, step: "preview" }))}
-								disabled={exportDialog.selected.length === 0}
-								className="flex-1 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-								{t("record.export.preview")}
-							</button>
-						</div>
-					</RecordDialog>
-				)}
-
-				{/* 深色背板：配合 StatsCard 的深色导出卡（见该文件 EXPORT_CARD_BG 注释），刻意不走主题变量 */}
-				{exportDialog.open && exportDialog.step === "preview" && (
-					<RecordDialog
-						open
-						// Esc 退回模块选择步骤，与工具栏「返回」一致
-						onClose={() => setExportDialog((d) => ({ ...d, step: "select" }))}
-						variant="fullscreen"
-						panelClassName="fixed inset-0 flex flex-col bg-[#111]">
-						{/* Preview toolbar */}
-						<div className="flex items-center justify-between px-5 py-3 border-b border-white/10 shrink-0">
-							<button
-								onClick={() => setExportDialog((d) => ({ ...d, step: "select" }))}
-								className="flex items-center gap-1.5 text-sm font-bold text-white/60 hover:text-white transition-colors">
-								<ChevronDown size={14} className="-rotate-90" />
-								{t("record.export.back")}
-							</button>
-							<button
-								onClick={handleExportCard}
-								className="px-4 py-1.5 rounded-full bg-white text-[#111] text-sm font-bold hover:bg-white/80 transition-colors">
-								{t("record.export.save")}
-							</button>
-						</div>
-						{/* Scrollable preview (display only, no ref) */}
-						<div className="flex-1 overflow-y-auto flex justify-center py-8 px-4">
-							<StatsCardView
-								selectedIds={exportDialog.selected}
-								stats={cardStats}
-								username={user?.username}
-								dateLabel={getDateLabel()}
-							/>
-						</div>
-					</RecordDialog>
-				)}
-
-				{/* ── Off-screen full-size card for export (always rendered when preview open) ── */}
-				{exportDialog.open && exportDialog.step === "preview" && (
-					<div style={{ position: "fixed", left: "-9999px", top: 0, pointerEvents: "none", opacity: 0, zIndex: -1 }}>
-						<StatsCardView
-							cardRef={cardRef}
-							selectedIds={exportDialog.selected}
-							stats={cardStats}
-							username={user?.username}
-							dateLabel={getDateLabel()}
-						/>
-					</div>
-				)}
-
-				{/* ── Edit dialog ───────────────────────────── */}
-				{editDialog.open && (
-					<RecordDialog open onClose={() => setEditDialog({ open: false, record: null })} panelClassName="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4 flex flex-col gap-4 max-h-[90dvh] overflow-y-auto">
-						<p className="text-base font-bold text-[var(--text)]">{t("record.edit.title")}</p>
-
-						{/* Result */}
-						<div>
-							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] block mb-2">{t("record.form.resultLabel")}</span>
-							<div className="flex gap-2">
-								{[
-									{ value: "win",        label: t("record.form.result.win") },
-									{ value: "lose",       label: t("record.form.result.lose") },
-									{ value: "doubleLose", label: t("record.form.result.doubleLose") },
-								].map(({ value, label }) => (
-									<button key={value} type="button"
-										onClick={() => setEditFormState((s) => ({ ...s, result: value }))}
-										className={`flex-1 py-2 rounded-xl border-2 font-bold text-sm transition-all ${
-											editFormState.result === value
-												? value === "win" ? "bg-[var(--success)] border-[var(--success)] text-white"
-												: value === "lose" ? "bg-[var(--error)] border-[var(--error)] text-white"
-												: "bg-[var(--draw)] border-[var(--draw)] text-white"
-												: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-										}`}>{label}</button>
-								))}
-							</div>
-						</div>
-
-						{/* Goes first */}
-						<div>
-							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] block mb-2">{t("record.form.goesFirst.label")}</span>
-							<div className="flex gap-2">
-								{[
-									{ value: true,  label: t("record.form.goesFirst.first") },
-									{ value: false, label: t("record.form.goesFirst.second") },
-									{ value: null,  label: t("record.form.goesFirst.unset") },
-								].map(({ value, label }) => (
-									<button key={String(value)} type="button"
-										onClick={() => setEditFormState((s) => ({ ...s, goesFirst: value }))}
-										className={`flex-1 py-2 rounded-xl border-2 font-bold text-sm transition-all ${
-											editFormState.goesFirst === value
-												? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-												: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-										}`}>{label}</button>
-								))}
-							</div>
-						</div>
-
-						{/* My deck —— 与创建表单同一套胶囊控件，保持两处形态一致 */}
-						<CommittedField
-							ref={editFieldRefs.playerDeckName}
-							id="edit-playerDeckName"
-							name="edit-playerDeckName"
-							label={t("record.form.myDeckName")}
-							clearLabel={t("record.form.clearField")}
-							value={editFormState.playerDeckName || ""}
-							onChange={(v) => setEditFormState((s) => ({ ...s, playerDeckName: v }))}
-							suggestions={editPlayerDeckSuggestions}
-						/>
-						<SeriesCombobox
-							ref={editFieldRefs.playerSeries}
-							id="edit-playerSeries"
-							name="edit-playerSeries"
-							label={t("record.form.mySeries")}
-							clearLabel={t("record.form.clearField")}
-							value={editFormState.playerSeries || ""}
-							onChange={(key) => setEditFormState((s) => ({ ...s, playerSeries: key ?? "" }))}
-						/>
-
-						{/* Opponent deck */}
-						<CommittedField
-							ref={editFieldRefs.opponentDeckName}
-							id="edit-opponentDeckName"
-							name="edit-opponentDeckName"
-							label={t("record.form.opponentDeckName")}
-							clearLabel={t("record.form.clearField")}
-							value={editFormState.opponentDeckName || ""}
-							onChange={(v) => setEditFormState((s) => ({ ...s, opponentDeckName: v }))}
-							suggestions={editOpponentDeckSuggestions}
-						/>
-						<SeriesCombobox
-							ref={editFieldRefs.opponentSeries}
-							id="edit-opponentSeries"
-							name="edit-opponentSeries"
-							label={t("record.form.opponentSeries")}
-							clearLabel={t("record.form.clearField")}
-							value={editFormState.opponentSeries || ""}
-							onChange={(key) => setEditFormState((s) => ({ ...s, opponentSeries: key ?? "" }))}
-						/>
-
-						{/* Tags */}
-						{tags.length > 0 && (
-							<div className="flex flex-col gap-1.5">
-								<label className="text-[11px] font-bold text-[var(--text-secondary)]">{t("record.form.tagsLabel")}</label>
-								<TagSelector
-									selected={editFormState.tags || []}
-									available={tags}
-									onChange={(v) => setEditFormState((s) => ({ ...s, tags: v }))} />
-							</div>
-						)}
-
-						{/* Notes */}
-						<div className="flex flex-col gap-1.5">
-							<label className="text-[11px] font-bold text-[var(--text-secondary)]">{t("record.form.notes")}</label>
-							<textarea rows={2} value={editFormState.notes || ""}
-								onChange={(e) => setEditFormState((s) => ({ ...s, notes: e.target.value }))}
-								className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] focus:outline-none focus:border-[var(--text-muted)] transition-colors resize-none" />
-						</div>
-
-						<div className="flex gap-2">
-							<button onClick={() => setEditDialog({ open: false, record: null })}
-								className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
-								{t("record.edit.cancel")}
-							</button>
-							<button onClick={handleSaveEdit}
-								disabled={!editFormState.result}
-								className="flex-1 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-								{t("record.edit.confirm")}
-							</button>
-						</div>
-					</RecordDialog>
-				)}
-
-				{/* ── Rename dialog ─────────────────────────── */}
-					{renameDialog.open && (
-						<RecordDialog open onClose={() => setRenameDialog((d) => ({ ...d, open: false }))} panelClassName="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4 flex flex-col gap-4">
-							<div>
-								<p className="text-base font-bold text-[var(--text)] mb-1">{t("record.rename.title")}</p>
-								<p className="text-xs text-[var(--text-muted)]">{t("record.rename.subtitle")}</p>
-							</div>
-							<div className="flex flex-col gap-3">
-								<div className="flex flex-col gap-1.5">
-									<label className="text-[11px] font-bold text-[var(--text-secondary)]">{t("record.rename.field")}</label>
-									<div className="grid grid-cols-2 gap-1.5">
-										{[
-											{ value: "playerDeckName",   label: t("record.rename.fields.playerDeckName") },
-											{ value: "opponentDeckName", label: t("record.rename.fields.opponentDeckName") },
-											{ value: "playerSeries",     label: t("record.rename.fields.playerSeries") },
-											{ value: "opponentSeries",   label: t("record.rename.fields.opponentSeries") },
-										].map(({ value, label }) => (
-											<button
-												key={value}
-												onClick={() => setRenameDialog((d) => ({ ...d, field: value }))}
-												className={`px-3 py-2 rounded-lg text-[11px] font-bold transition-colors text-left ${
-													renameDialog.field === value
-														? "bg-[var(--text-muted)] text-white"
-														: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-												}`}>
-												{label}
-											</button>
-										))}
-									</div>
-								</div>
-								<div className="flex flex-col gap-1.5">
-									<label className="text-[11px] font-bold text-[var(--text-secondary)]">{t("record.rename.oldValue")}</label>
-									<input
-										value={renameDialog.oldValue}
-										onChange={(e) => setRenameDialog((d) => ({ ...d, oldValue: e.target.value }))}
-										placeholder={t("record.rename.oldPlaceholder")}
-										className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors" />
-								</div>
-								<div className="flex flex-col gap-1.5">
-									<label className="text-[11px] font-bold text-[var(--text-secondary)]">{t("record.rename.newValue")}</label>
-									<input
-										value={renameDialog.newValue}
-										onChange={(e) => setRenameDialog((d) => ({ ...d, newValue: e.target.value }))}
-										placeholder={t("record.rename.newPlaceholder")}
-										className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors" />
-								</div>
-							</div>
-							<div className="flex gap-2">
-								<button
-									onClick={() => setRenameDialog((d) => ({ ...d, open: false }))}
-									className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
-									{t("record.rename.cancel")}
-								</button>
-								<button
-									onClick={handleBatchRename}
-									disabled={!renameDialog.oldValue.trim() || !renameDialog.newValue.trim()}
-									className="flex-1 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-									{t("record.rename.confirm")}
-								</button>
-							</div>
-						</RecordDialog>
-					)}
-
-					{/* ── Delete dialog ──────────────────────────── */}
-					{deleteDialog.open && (
-						<RecordDialog open onClose={() => setDeleteDialog({ open: false, record: null })} panelClassName="bg-white rounded-2xl shadow-xl p-6 w-80 mx-4 flex flex-col gap-4">
-							<div>
-								<p className="text-base font-bold text-[var(--text)] mb-1">{t("record.deleteDialog.title")}</p>
-								<p className="text-sm text-[var(--text-secondary)]">{t("record.deleteDialog.content")}</p>
-								{/* 对话框会盖住卡片，不写清楚删的是哪条，用户没法核对 */}
-								{deleteDialog.record && (
-									<p className="mt-2 px-3 py-2 rounded-lg bg-[var(--card-background)] text-xs text-[var(--text)] break-all">
-										{t("record.deleteDialog.summary", {
-											player:   deleteDialog.record.playerDeckName   || t("record.display.unknownDeck"),
-											opponent: deleteDialog.record.opponentDeckName || t("record.display.unknownDeck"),
-											result:   deleteDialog.record.result === "win"  ? t("record.form.result.win")
-												: deleteDialog.record.result === "lose" ? t("record.form.result.lose")
-												: t("record.form.result.doubleLose"),
-										})}
-									</p>
-								)}
-							</div>
-							<div className="flex gap-2 justify-end">
-								<button
-									onClick={() => setDeleteDialog({ open: false, record: null })}
-									className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
-									{t("record.deleteDialog.cancel")}
-								</button>
-								<button
-									onClick={deleteRecord}
-									className="px-4 py-2 rounded-lg text-sm font-bold bg-[var(--reset)] text-white hover:bg-[var(--reset-hover)] transition-colors">
-									{t("record.deleteDialog.confirm")}
-								</button>
-							</div>
-						</RecordDialog>
-					)}
-
-					{loading ? (
-						<div className="flex justify-center py-12">
-							<div className="w-8 h-8 rounded-full border-2 border-[var(--border)] border-t-[var(--text-muted)] animate-spin" />
-						</div>
-					) : fetchError ? (
-						<div className="text-center py-12 px-4 border border-[var(--border)] rounded-2xl bg-[var(--card-background)]">
-							<p className="text-base font-bold text-[var(--text)] mb-3">{t("record.display.loadError")}</p>
-							<button
-								onClick={() => { setLoading(true); getHistory({ start: startDate, end: endDate }); }}
-								className="text-sm font-bold px-4 py-2 rounded-xl border border-[var(--border)] text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
-								{t("record.display.retry")}
-							</button>
-						</div>
-					) : records.length === 0 ? (
-						<div className="text-center py-12 px-4 border border-[var(--border)] rounded-2xl bg-[var(--card-background)]">
-							<p className="text-base font-bold text-[var(--text)] mb-1">{t("record.display.noRecords")}</p>
-							<p className="text-sm text-[var(--text-secondary)]">{t("record.display.startFirst")}</p>
-						</div>
-					) : searchedRecords.length === 0 ? (
-						<div className="text-center py-12 px-4 border border-[var(--border)] rounded-2xl bg-[var(--card-background)]">
-							<p className="text-base font-bold text-[var(--text)] mb-1">{t("record.display.noFilterResults")}</p>
-							<button onClick={() => { setDeckFilter(null); setTagFilter(null); }} className="text-sm text-[var(--text-muted)] hover:text-[var(--text)] transition-colors mt-1">
-								{t("record.display.clearFilter")}
-							</button>
-						</div>
-					) : (
-						<div className="flex flex-col gap-3">
-							{/* ── Tag filter pills ───────────────────── */}
-							{tags.length > 0 && (
-								<div className="flex flex-wrap gap-1.5">
-									{tags.map((tag) => (
-										<button
-											key={tag}
-											onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
-											className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${
-												tagFilter === tag
-													? "bg-[var(--text-muted)] text-white"
-													: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
-											}`}>
-											{tag}
-										</button>
-									))}
-								</div>
-							)}
-
-							{/* ── 生效筛选摘要（取代原来只作指示器的卡组 chip）───── */}
-							<ActiveFilters
-								items={activeFilters}
-								totalLabel={t("record.filter.matchCount", { count: totalMatches })}
-								clearAllLabel={t("record.filter.clearAll")}
-								onClearAll={clearAllFilters}
-							/>
-							{/* ── Summary bar ────────────────────────── */}
-							<div className="grid grid-cols-4 gap-px bg-[var(--border)] rounded-2xl overflow-hidden border border-[var(--border)] mb-5">
-								{[
-									{ value: totalMatches, label: t("record.stats.totalLabel"), color: "text-[var(--text)]" },
-									{ value: wins, label: t("record.stats.winsLabel"), color: "text-[var(--success)]" },
-									{ value: losses, label: t("record.stats.lossesLabel"), color: "text-[var(--error)]" },
-									{ value: `${winRate}%`, label: t("record.stats.winRateLabel"), color: "text-[var(--text-muted)]" },
-								].map(({ value, label, color }) => (
-									<div key={label} className="bg-white/70 backdrop-blur-md py-3 flex flex-col items-center gap-0.5">
-										<span className={`text-xl font-black ${color}`}>{value}</span>
-										<span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{label}</span>
-									</div>
-								))}
-							</div>
-
-							{/* ── Analysis actions ──────────────────────── */}
-						<div className="mb-5">
-							<div className="flex items-center gap-3 mb-3">
-								<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
-									{t("record.stats.analysisLabel")}
-								</span>
-								<div className="flex-1 border-t border-[var(--border)]" />
-							</div>
-							<div className="grid grid-cols-3 gap-2">
-								{[
-									{ tab: 0, Icon: TrendingUp,  label: t("record.stats.tabForm") },
-									{ tab: 1, Icon: User,        label: t("record.stats.tabMySeries") },
-									{ tab: 2, Icon: Swords,      label: t("record.stats.tabOpponentSeries") },
-									{ tab: 3, Icon: LayoutGrid,  label: t("record.stats.tabMatchup") },
-									{ tab: 4, Icon: Trophy,      label: t("record.stats.tabTags") },
-									{ tab: 5, Icon: Layers,      label: t("record.stats.tabDeck") },
-								].map(({ tab, Icon, label }) => (
-									<button
-										key={tab}
-										onClick={() => { setAnalysisTab(tab); setAnalysisDialogOpen(true); }}
-										className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border border-[var(--border)] bg-white/60 backdrop-blur-sm text-center hover:border-[var(--text-muted)] hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
-										<Icon size={15} className="text-[var(--text-muted)]" />
-										<span className="text-[10px] font-bold text-[var(--text-secondary)] leading-tight">{label}</span>
-									</button>
-								))}
-							</div>
-							<div className="mt-2 grid grid-cols-2 gap-2">
-								<button
-									onClick={() => setExportDialog((d) => ({ ...d, open: true }))}
-								className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--border)] bg-white/60 backdrop-blur-sm text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
-									<Layers size={13} />
-									{t("record.export.button")}
-								</button>
-								<button
-									onClick={handleExportCsv}
-									disabled={searchedRecords.length === 0}
-									className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--border)] bg-white/60 backdrop-blur-sm text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0">
-									<Download size={13} />
-									{t("record.export.csvButton")}
-								</button>
-							</div>
-						</div>
-						<div className={compact ? "flex flex-col gap-1.5" : "flex flex-col gap-3"}>
-							{searchedRecords.slice(0, visibleCount).map((record) => (
-								<RecordCard
-									key={record._id}
-									record={record}
-									t={t}
-									compact={compact}
-									query={deferredQuery}
-									onEdit={openEdit}
-									onDelete={openDelete}
-								/>
-							))}
-						</div>
-						{searchedRecords.length > visibleCount && (
-							<button
-								onClick={() => setVisibleCount((v) => v + 20)}
-								className="w-full py-2.5 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text-muted)] hover:bg-[var(--card-background)] transition-colors">
-								{t("record.display.loadMore", { current: visibleCount, total: searchedRecords.length })}
-							</button>
-						)}
-					</div>
-				)}
-			</div>
-		)}
-
-		{/* ── Unified analysis dialog ────────────────── */}
-		{analysisDialogOpen && (
-			<AnalysisDialog
-				onClose={() => setAnalysisDialogOpen(false)}
-				analysisTab={analysisTab}
-				setAnalysisTab={setAnalysisTab}
-				seriesSort={seriesSort}
-				setSeriesSort={setSeriesSort}
-				trendPeriod={trendPeriod}
-				setTrendPeriod={setTrendPeriod}
-				summary={summary}
-				recentForm={recentForm}
-				currentStreak={currentStreak}
-				longestWinStreak={longestWinStreak}
-				trendData={trendData}
-				goesFirstStats={goesFirstStats}
-				mySeriesWinRate={mySeriesWinRate}
-				opponentSeriesWinRate={opponentSeriesWinRate}
-				tagData={tournamentData}
-				deckData={deckData}
-				matchupMatrix={matchupMatrix}
-				onSelectDeck={(item) => {
-					setDeckFilter({ series: item.series, deck: item.deck });
-					setAnalysisDialogOpen(false);
-				}}
-				onExportMatrix={exportMatrixPNG}
-				t={t}
-			/>
-		)}
-
-			{/* Reset Confirmation Dialog */}
-			{resetDialogOpen && (
-				<RecordDialog open onClose={() => setResetDialogOpen(false)} panelClassName="bg-white rounded-2xl shadow-xl p-6 w-80 mx-4 flex flex-col gap-4">
-					<div>
-						<p className="text-base font-bold text-[var(--text)] mb-1">
-							{t("record.resetDialog.title")}
-						</p>
-						<p className="text-sm text-[var(--text-secondary)]">
-							{t("record.resetDialog.content")}
-						</p>
-					</div>
-					<div className="flex gap-2 justify-end">
-						<button
-							onClick={() => setResetDialogOpen(false)}
-							className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
-							{t("record.resetDialog.cancel")}
-						</button>
-						<button
-							onClick={resetForm}
-							className="px-4 py-2 rounded-lg text-sm font-bold bg-[var(--reset)] text-white hover:bg-[var(--reset-hover)] transition-colors">
-							{t("record.resetDialog.confirm")}
-						</button>
-					</div>
-				</RecordDialog>
+				<RecordQueryTab
+					datePreset={datePreset}
+					onApplyPreset={applyPreset}
+					startDate={startDate}
+					endDate={endDate}
+					onStartDateChange={setStartDate}
+					onEndDateChange={setEndDate}
+					compact={compact}
+					onToggleCompact={() => setCompact((v) => !v)}
+					onOpenRename={() => setRenameDialog((d) => ({ ...d, open: true }))}
+					onRefresh={() => { setLoading(true); getHistory({ start: startDate, end: endDate }); }}
+					searchQuery={searchQuery}
+					deferredQuery={deferredQuery}
+					onSearchChange={setSearchQuery}
+					tags={tags}
+					onCreateTag={handleCreateTag}
+					onRenameTag={handleRenameTag}
+					onDeleteTag={handleDeleteTag}
+					loading={loading}
+					fetchError={fetchError}
+					recordsCount={records.length}
+					searchedRecords={searchedRecords}
+					visibleCount={visibleCount}
+					onLoadMore={() => setVisibleCount((v) => v + 20)}
+					tagFilter={tagFilter}
+					onTagFilterChange={setTagFilter}
+					onClearSearchFilters={() => { setDeckFilter(null); setTagFilter(null); setSearchQuery(""); }}
+					activeFilters={activeFilters}
+					onClearAllFilters={clearAllFilters}
+					summary={summary}
+					onOpenAnalysis={(tab) => { setAnalysisTab(tab); setAnalysisDialogOpen(true); }}
+					onOpenExport={() => setExportDialog((d) => ({ ...d, open: true }))}
+					onExportCsv={handleExportCsv}
+					onEditRecord={openEdit}
+					onDeleteRecord={openDelete}
+					t={t}
+				/>
 			)}
 
+			{analysisDialogOpen && (
+				<AnalysisDialog
+					onClose={() => setAnalysisDialogOpen(false)}
+					analysisTab={analysisTab}
+					setAnalysisTab={setAnalysisTab}
+					seriesSort={seriesSort}
+					setSeriesSort={setSeriesSort}
+					trendPeriod={trendPeriod}
+					setTrendPeriod={setTrendPeriod}
+					summary={summary}
+					recentForm={recentForm}
+					currentStreak={currentStreak}
+					longestWinStreak={longestWinStreak}
+					trendData={trendData}
+					goesFirstStats={goesFirstStats}
+					mySeriesWinRate={mySeriesWinRate}
+					opponentSeriesWinRate={opponentSeriesWinRate}
+					tagData={tournamentData}
+					deckData={deckData}
+					matchupMatrix={matchupMatrix}
+					onSelectDeck={(item) => {
+						setDeckFilter({ series: item.series, deck: item.deck });
+						setAnalysisDialogOpen(false);
+					}}
+					onExportMatrix={exportMatrixPNG}
+					t={t}
+				/>
+			)}
+
+			{exportDialog.open && (
+				<ExportDialog
+					step={exportDialog.step}
+					selected={exportDialog.selected}
+					onChangeSelected={(selected) => setExportDialog((d) => ({ ...d, selected }))}
+					onStepChange={(step) => setExportDialog((d) => ({ ...d, step }))}
+					onClose={() => setExportDialog((d) => ({ ...d, open: false, step: "select" }))}
+					onExportCard={handleExportCard}
+					cardRef={cardRef}
+					cardStats={cardStats}
+					username={user?.username}
+					dateLabel={getDateLabel()}
+					t={t}
+				/>
+			)}
+
+			{editDialog.open && (
+				<EditRecordDialog
+					formState={editFormState}
+					onChangeFormState={setEditFormState}
+					fieldRefs={editFieldRefs}
+					playerDeckSuggestions={editPlayerDeckSuggestions}
+					opponentDeckSuggestions={editOpponentDeckSuggestions}
+					tags={tags}
+					onClose={() => setEditDialog({ open: false, record: null })}
+					onSave={handleSaveEdit}
+					t={t}
+				/>
+			)}
+
+			{renameDialog.open && (
+				<RenameDialog
+					dialogState={renameDialog}
+					onChangeDialogState={(patch) => setRenameDialog((d) => ({ ...d, ...patch }))}
+					onClose={() => setRenameDialog((d) => ({ ...d, open: false }))}
+					onConfirm={handleBatchRename}
+					t={t}
+				/>
+			)}
+
+			{deleteDialog.open && (
+				<DeleteRecordDialog
+					record={deleteDialog.record}
+					onClose={() => setDeleteDialog({ open: false, record: null })}
+					onConfirm={deleteRecord}
+					t={t}
+				/>
+			)}
+
+			{resetDialogOpen && (
+				<ResetDialog
+					onClose={() => setResetDialogOpen(false)}
+					onConfirm={resetForm}
+					t={t}
+				/>
+			)}
 		</div>
 	);
 };
