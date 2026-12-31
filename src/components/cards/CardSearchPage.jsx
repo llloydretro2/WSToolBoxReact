@@ -23,6 +23,7 @@ export default function CardSearchPage({
 	cardTypes,
 	cardTypeLocalePrefix,
 	effectLabelKey,
+	footerNoteKey,
 }) {
 	const { t } = useLocale();
 	const neostandardKeys = useMemo(() => Object.keys(neostandardMap).sort(), [neostandardMap]);
@@ -451,6 +452,13 @@ export default function CardSearchPage({
 				<PaginationBar page={page} totalPages={totalPages} onPageChange={handlePageChange} />
 			)}
 
+			{/* Optional footer attribution */}
+			{footerNoteKey && (
+				<p className="mt-6 text-center text-[11px] text-[var(--text-muted)]">
+					{t(footerNoteKey)}
+				</p>
+			)}
+
 			{/* Scroll to top */}
 			{hasSearched && cards.length > 0 && !loading && (
 				<button
@@ -492,4 +500,5 @@ CardSearchPage.propTypes = {
 	cardTypes: PropTypes.arrayOf(PropTypes.string).isRequired,
 	cardTypeLocalePrefix: PropTypes.string.isRequired,
 	effectLabelKey: PropTypes.string.isRequired,
+	footerNoteKey: PropTypes.string,
 };

@@ -12,8 +12,10 @@ const EMPTY_NEOSTANDARD_MAP = {};
 const OptionsContext = createContext({
 	productList: EMPTY_PRODUCT_LIST,
 	enProductList: EMPTY_PRODUCT_LIST,
+	cnProductList: EMPTY_PRODUCT_LIST,
 	neostandardMap: EMPTY_NEOSTANDARD_MAP,
 	jpNeostandardMap: EMPTY_NEOSTANDARD_MAP,
+	cnNeostandardMap: EMPTY_NEOSTANDARD_MAP,
 	translationMap: EMPTY_TRANSLATION_MAP,
 	optionsLoading: true,
 	optionsError: null,
@@ -22,12 +24,14 @@ const OptionsContext = createContext({
 const INITIAL_STATE = {
 	productList: EMPTY_PRODUCT_LIST,
 	enProductList: EMPTY_PRODUCT_LIST,
+	cnProductList: EMPTY_PRODUCT_LIST,
 	neostandardMap: EMPTY_NEOSTANDARD_MAP,
 	jpNeostandardMap: EMPTY_NEOSTANDARD_MAP,
+	cnNeostandardMap: EMPTY_NEOSTANDARD_MAP,
 	translationMap: EMPTY_TRANSLATION_MAP,
 };
 
-const OPTIONS_ROUTES = ["/ws/cards", "/ws/cards/en", "/ws/simulator", "/ws/record"];
+const OPTIONS_ROUTES = ["/ws/cards", "/ws/cards/en", "/ws/cards/cn", "/ws/simulator", "/ws/record"];
 
 export const OptionsProvider = ({ children }) => {
 	const { pathname } = useLocation();
@@ -36,8 +40,10 @@ export const OptionsProvider = ({ children }) => {
 
 	const [productList, setProductList] = useState(INITIAL_STATE.productList);
 	const [enProductList, setEnProductList] = useState(INITIAL_STATE.enProductList);
+	const [cnProductList, setCnProductList] = useState(INITIAL_STATE.cnProductList);
 	const [neostandardMap, setNeostandardMap] = useState(INITIAL_STATE.neostandardMap);
 	const [jpNeostandardMap, setJpNeostandardMap] = useState(INITIAL_STATE.jpNeostandardMap);
+	const [cnNeostandardMap, setCnNeostandardMap] = useState(INITIAL_STATE.cnNeostandardMap);
 	const [translationMap, setTranslationMap] = useState(INITIAL_STATE.translationMap);
 	const [optionsLoading, setOptionsLoading] = useState(true);
 	const [optionsError, setOptionsError] = useState(null);
@@ -54,17 +60,20 @@ export const OptionsProvider = ({ children }) => {
 			setOptionsLoading(true);
 			setOptionsError(null);
 			try {
-				const [remoteProductList, remoteTranslations, remoteEnProductList] = await Promise.all([
+				const [remoteProductList, remoteTranslations, remoteEnProductList, remoteCnProductList] = await Promise.all([
 					apiRequest("/api/options/jp/filter-option").then((res) => res.json()),
 					apiRequest("/api/options/jp/translations").then((res) => res.json()),
 					apiRequest("/api/options/en/filter-option").then((res) => res.json()),
+					apiRequest("/api/options/cn/filter-option").then((res) => res.json()).catch(() => EMPTY_PRODUCT_LIST),
 				]);
 
 				if (!active) return;
 				setProductList(remoteProductList ?? EMPTY_PRODUCT_LIST);
 				setEnProductList(remoteEnProductList ?? EMPTY_PRODUCT_LIST);
+				setCnProductList(remoteCnProductList ?? EMPTY_PRODUCT_LIST);
 				setNeostandardMap(remoteEnProductList?.neostandard_map ?? EMPTY_NEOSTANDARD_MAP);
 				setJpNeostandardMap(remoteProductList?.neostandard_map ?? EMPTY_NEOSTANDARD_MAP);
+				setCnNeostandardMap(remoteCnProductList?.neostandard_map ?? EMPTY_NEOSTANDARD_MAP);
 				setTranslationMap(remoteTranslations ?? EMPTY_TRANSLATION_MAP);
 				hasFetchedRef.current = true;
 			} catch (err) {
@@ -86,13 +95,15 @@ export const OptionsProvider = ({ children }) => {
 		() => ({
 			productList,
 			enProductList,
+			cnProductList,
 			neostandardMap,
 			jpNeostandardMap,
+			cnNeostandardMap,
 			translationMap,
 			optionsLoading,
 			optionsError,
 		}),
-		[productList, enProductList, neostandardMap, jpNeostandardMap, translationMap, optionsLoading, optionsError]
+		[productList, enProductList, cnProductList, neostandardMap, jpNeostandardMap, cnNeostandardMap, translationMap, optionsLoading, optionsError]
 	);
 
 	return (

@@ -11,7 +11,7 @@ import LazyImage from "../components/LazyImage.jsx";
 
 // 稀有度名称模式匹配
 const ULTRA_RARE_PATTERNS = ["SP", "SSP", "SEC", "SIR", "AGR", "OFR", "ABR", "ATR", "SR", "XR", "BDR", "DCR"];
-const CLIMAX_TYPES = ["クライマックス", "Climax"];
+const CLIMAX_TYPES = ["クライマックス", "Climax", "高潮卡"];
 
 function isUltraRare(rarity) {
 	return ULTRA_RARE_PATTERNS.some((p) => rarity.toUpperCase().includes(p));
@@ -224,7 +224,7 @@ CardDetailModal.propTypes = {
 
 export default function SimulatorV2() {
 	const { t } = useLocale();
-	const { productList, enProductList } = useOptions();
+	const { productList, enProductList, cnProductList } = useOptions();
 
 	// Inject translated labels into PRESETS
 	const presets = PRESETS.map(p => ({
@@ -258,9 +258,13 @@ export default function SimulatorV2() {
 	useEffect(() => {
 		if (!selectedProduct) { setCards([]); return; }
 		setIsLoading(true);
-		const ep = lang === "en"
-			? `/api/cards/en/by-product?product_name=${encodeURIComponent(selectedProduct)}`
-			: `/api/cards/jp/by-product?product_name=${encodeURIComponent(selectedProduct)}`;
+		const baseEp =
+			lang === "en"
+				? "/api/cards/en/by-product"
+				: lang === "cn"
+				? "/api/cards/cn/by-product"
+				: "/api/cards/jp/by-product";
+		const ep = `${baseEp}?product_name=${encodeURIComponent(selectedProduct)}`;
 		apiRequest(ep)
 			.then((r) => r.json())
 			.then((d) => setCards(d.data || []))
@@ -307,9 +311,14 @@ export default function SimulatorV2() {
 		[rarityMap]
 	);
 	const products = useMemo(() => {
-		const list = lang === "en" ? enProductList.product_name : productList.product_name;
+		const list =
+			lang === "en"
+				? enProductList.product_name
+				: lang === "cn"
+				? cnProductList.product_name
+				: productList.product_name;
 		return (list || []).slice().sort();
-	}, [lang, productList.product_name, enProductList.product_name]);
+	}, [lang, productList.product_name, enProductList.product_name, cnProductList.product_name]);
 
 	// ── Simulation algorithm ────────────────────────────────────────────────────
 
@@ -405,9 +414,9 @@ export default function SimulatorV2() {
 						{t("pages.simulator.selectProduct")}
 					</span>
 					<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-						{["jp", "en"].map((l, i) => (
+						{["jp", "en", "cn"].map((l) => (
 							<button key={l} type="button" onClick={() => setLang(l)}
-								className={`px-3 py-1 text-[10px] font-bold transition-colors ${i === 0 ? "border-r border-[var(--border)]" : ""} ${lang === l ? "bg-[var(--text)] text-[var(--background)]" : "text-[var(--text)] hover:bg-[var(--card-background)]"}`}>
+								className={`px-3 py-1 text-[10px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${lang === l ? "bg-[var(--text)] text-[var(--background)]" : "text-[var(--text)] hover:bg-[var(--card-background)]"}`}>
 								{l.toUpperCase()}
 							</button>
 						))}

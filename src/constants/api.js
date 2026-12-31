@@ -27,6 +27,7 @@ export const API_ENDPOINTS = {
 	CARDS: {
 		JP: "/api/cards/jp",
 		EN: "/api/cards/en",
+		CN: "/api/cards/cn",
 	},
 };
 

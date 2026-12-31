@@ -30,6 +30,7 @@ const Record = lazy(() => import("./pages/Record.jsx"));
 
 const JPCardList = lazy(() => import("./pages/JPCardList.jsx"));
 const ENCardList = lazy(() => import("./pages/ENCardList.jsx"));
+const CNCardList = lazy(() => import("./pages/CNCardList.jsx"));
 const Simulator = lazy(() => import("./pages/Simulator.jsx"));
 const DamageCalculator = lazy(() => import("./pages/DamageCalculator.jsx"));
 const CardMaker        = lazy(() => import("./pages/CardMaker.jsx"));
@@ -105,6 +106,7 @@ function AnimatedRoutes() {
 			{/* Weiss Schwarz */}
 			<Route path="/ws/cards" element={withPageTransition(JPCardList)} />
 			<Route path="/ws/cards/en" element={withPageTransition(ENCardList)} />
+			<Route path="/ws/cards/cn" element={withPageTransition(CNCardList)} />
 			<Route path="/ws/packs" element={withPageTransition(PickPacks)} />
 			<Route path="/ws/simulator" element={withPageTransition(Simulator)} />
 			<Route path="/ws/damage"      element={withPageTransition(DamageCalculator)} />

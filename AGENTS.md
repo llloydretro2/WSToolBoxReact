@@ -64,7 +64,7 @@ WSToolBoxFrontend/
 
 1. **Single source of truth for navigation**: Add, move, or rename pages through `src/config/siteStructure.js` (consumed by `NavBar.jsx`, `Home.jsx`, and `App.jsx` redirects). Never hardcode tool counts or tool lists in locales.
 2. **API layer**: Always call the backend via `src/utils/api.js:apiRequest()`. Never define local `BACKEND_URL` constants or call `fetch` directly (audio playback URLs via `new Audio(url)` are the sole exception).
-3. **Options loading**: `OptionsContext` lazily fetches live JP/EN filter options and translations only on routes that consume them (`/ws/cards`, `/ws/cards/en`, `/ws/simulator`, `/ws/record`); `ENCardList` and `JPCardList` both read from context (no duplicate option fetches or static `src/data/*.json` fallbacks).
+3. **Options loading**: `OptionsContext` lazily fetches live JP/EN/CN filter options and translations only on routes that consume them (`/ws/cards`, `/ws/cards/en`, `/ws/cards/cn`, `/ws/simulator`, `/ws/record`); `JPCardList`, `ENCardList`, and `CNCardList` all read from context (no duplicate option fetches or static `src/data/*.json` fallbacks). CN option fetch gracefully falls back to `{}` if missing.
 4. **Styling (100% Tailwind + Headless UI, zero MUI)**:
    - All pages and components use Tailwind CSS + CSS variables from `src/index.css` + `@headlessui/react` (`@mui/material` and `@emotion/*` have been completely removed — do not reintroduce them).
    - `corePlugins.preflight: false` is intentionally retained for backwards compatibility with existing pages.

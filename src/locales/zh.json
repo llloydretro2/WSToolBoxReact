@@ -23,6 +23,7 @@
     "mahjongEfficiency": "牌理",
     "mahjongCentrepiece": "牌桌中枢",
     "enCardSearch": "EN卡片查询",
+    "cnCardSearch": "CN卡片查询",
     "damage": "伤害计算",
     "damageDP": "动态最优",
     "cardMaker": "卡片制作"
@@ -687,6 +688,16 @@
       "Character": "角色",
       "Event": "事件",
       "Climax": "高潮"
+    }
+  },
+  "cnCardList": {
+    "title": "CN 卡牌查询",
+    "subtitle": "简体中文版 Weiss Schwarz 卡牌数据库",
+    "attribution": "数据及卡图来源：U-CLIMAX / Card-缪（仅供非商业个人学习交流使用）",
+    "cardTypes": {
+      "角色卡": "角色",
+      "事件卡": "事件",
+      "高潮卡": "高潮"
     }
   },
   "damageDP": {

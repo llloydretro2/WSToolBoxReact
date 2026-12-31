@@ -21,7 +21,7 @@ import FieldCapsule from "./FieldCapsule.jsx";
 export default function SeriesCombobox({
 	value, onChange, label, id, name, clearLabel, ref,
 }) {
-	const { jpNeostandardMap, neostandardMap, translationMap } = useOptions();
+	const { jpNeostandardMap, neostandardMap, cnNeostandardMap, translationMap } = useOptions();
 	const { t } = useLocale();
 	const [query, setQuery] = useState("");
 	const [side, setSide] = useState("jp");
@@ -36,6 +36,12 @@ export default function SeriesCombobox({
 				.sort()
 				.map((s) => ({ key: s, label: s }));
 		}
+		if (side === "cn") {
+			return Object.keys(cnNeostandardMap)
+				.filter((s) => s.trim() !== "")
+				.sort()
+				.map((s) => ({ key: s, label: s }));
+		}
 		return Object.keys(jpNeostandardMap)
 			.filter((s) => s.trim() !== "")
 			.sort()
@@ -43,7 +49,7 @@ export default function SeriesCombobox({
 				key: s,
 				label: `${s}${translationMap.neostandard?.[s] ? `（${translationMap.neostandard[s]}）` : ""}`,
 			}));
-	}, [side, jpNeostandardMap, neostandardMap, translationMap.neostandard]);
+	}, [side, jpNeostandardMap, neostandardMap, cnNeostandardMap, translationMap.neostandard]);
 
 	// 找不到对应项时回落到原始值：草稿恢复的是 EN 系列、而 side 默认 jp 时会走到这里
 	const selectedLabel = useMemo(
@@ -107,14 +113,12 @@ export default function SeriesCombobox({
 				</label>
 				{editing && (
 					<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-						{["jp", "en"].map((s, i) => (
+						{["jp", "en", "cn"].map((s) => (
 							<button
 								key={s}
 								type="button"
 								onClick={() => handleSideSwitch(s)}
-								className={`px-2.5 py-0.5 text-[10px] font-bold transition-colors ${
-									i === 0 ? "border-r border-[var(--border)]" : ""
-								} ${
+								className={`px-2.5 py-0.5 text-[10px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${
 									side === s
 										? "bg-[var(--text)] text-[var(--background)]"
 										: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"

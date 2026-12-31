@@ -19,7 +19,7 @@ All pages are lazy-loaded (`React.lazy` + `Suspense`) with `framer-motion` trans
 | Namespace | Section | Routes |
 |-----------|---------|--------|
 | `/` | Game Hub | `/` |
-| `/ws/*` | Weiss Schwarz | `/ws/cards`, `/ws/cards/en`, `/ws/packs`, `/ws/simulator`, `/ws/shuffle`, `/ws/damage`, `/ws/card-maker`, `/ws/record` (protected) |
+| `/ws/*` | Weiss Schwarz | `/ws/cards`, `/ws/cards/en`, `/ws/cards/cn`, `/ws/packs`, `/ws/simulator`, `/ws/shuffle`, `/ws/damage`, `/ws/card-maker`, `/ws/record` (protected) |
 | `/mahjong/*` | Riichi Mahjong | `/mahjong/trainer`, `/mahjong/efficiency`, `/mahjong/centrepiece` |
 | `/tools/*` | General Tools | `/tools/first-second`, `/tools/dice`, `/tools/clock`, `/tools/audio` |
 | `/login` | Auth | `/login` |
@@ -53,11 +53,12 @@ Legacy flat routes redirect via `LEGACY_REDIRECTS` in `src/config/siteStructure.
   - `CLEAR_ON_SUBMIT` clears `result` and `goesFirst` after submit while keeping deck/series/tags.
   - Self-tests live in `tests/record/`.
 
-### Card Lists (`JPCardList.jsx` / `ENCardList.jsx`)
-- Both pages are thin config wrappers around shared `src/components/cards/CardSearchPage.jsx` + `src/hooks/useCardSearch.js` (`CardImage`, `FilterControls`, `PaginationBar`, `CardDetailModal`, `constants.js`).
+### Card Lists (`JPCardList.jsx` / `ENCardList.jsx` / `CNCardList.jsx`)
+- All three pages are thin config wrappers around shared `src/components/cards/CardSearchPage.jsx` + `src/hooks/useCardSearch.js` (`CardImage`, `FilterControls`, `PaginationBar`, `CardDetailModal`, `constants.js`). `CardSearchPage` supports an optional `footerNoteKey` used by `CNCardList` for U-CLIMAX / Card-缪 attribution.
 - Climax artwork is landscape (`559×400`) and rotated 90° inside a `5/7` portrait container (`CLIMAX_IMG_STYLE` in `CardImage.jsx`) in the list grid; detail modal uses unrotated `objectFit: contain`.
-- `related_cards` are attached by the backend; clicking one refetches the full card via `${endpoint}?cardno=...&pageSize=1` and falls back to the embedded summary. Note that EN `attachRelatedCards` maps `feature` → `trait` on related cards while the main card keeps `feature`.
+- `related_cards` are attached by the backend; clicking one refetches the full card via `${endpoint}?cardno=...&pageSize=1` and falls back to the embedded summary. Note that EN `attachRelatedCards` maps `feature` → `trait` on related cards while the main card keeps `feature`; CN keeps `feature`.
 - On JP cards, the backend enriches `en_{name,feature,effect,flavor}` in parallel from `cards_en` when a normalized card number (`-E`/`-TE`/`-PE`) matches; `CardDetailModal` renders a compact header toggle pill to show/hide Official EN text (defaults open when UI locale is `en`).
+- `SeriesCombobox` (`/ws/record`), `Simulator` (`/ws/simulator`, with `"高潮卡"` in `CLIMAX_TYPES`), and Home `RecentUpdates` all support `JP | EN | CN`.
 
 ### Mahjong Suite (`src/utils/mahjong/`)
 - **Trainer** (`/mahjong/trainer`): 3-tier pipeline (`findScenarios` → `searchYakuRoute` bounded BFS → heuristic fallback). Uses `extractAllHandGroups` (cap 20) and `checkRyanmenWait`.

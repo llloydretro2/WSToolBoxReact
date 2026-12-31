@@ -23,6 +23,7 @@
     "mahjongEfficiency": "Efficiency",
     "mahjongCentrepiece": "Centrepiece",
     "enCardSearch": "EN Card Search",
+    "cnCardSearch": "CN Card Search",
     "damage": "Damage Calculator",
     "damageDP": "DP Optimizer",
     "cardMaker": "Card Maker"
@@ -687,6 +688,16 @@
       "Character": "Character",
       "Event": "Event",
       "Climax": "Climax"
+    }
+  },
+  "cnCardList": {
+    "title": "CN Card Search",
+    "subtitle": "Simplified Chinese Weiss Schwarz card database",
+    "attribution": "Card data & images: U-CLIMAX / Card-缪 (non-commercial personal use only)",
+    "cardTypes": {
+      "角色卡": "Character",
+      "事件卡": "Event",
+      "高潮卡": "Climax"
     }
   },
   "damageDP": {

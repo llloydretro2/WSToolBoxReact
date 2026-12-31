@@ -58,7 +58,7 @@ function renderMarkdown(md) {
 
 export default function RecentUpdates({ t }) {
 	const [commits,    setCommits]    = useState([]);
-	const [series,     setSeries]     = useState({ jp: [], en: [] });
+	const [series,     setSeries]     = useState({ jp: [], en: [], cn: [] });
 	const [seriesTab,  setSeriesTab]  = useState("jp");
 	const [loading,    setLoading]    = useState(true);
 
@@ -73,10 +73,16 @@ export default function RecentUpdates({ t }) {
 
 		Promise.all([
 			githubFetch,
-			apiRequest("/api/options/recent-updates").then((r) => r.json()).catch(() => ({ jp: [], en: [] })),
+			apiRequest("/api/options/recent-updates").then((r) => r.json()).catch(() => ({ jp: [], en: [], cn: [] })),
 		]).then(([commitData, seriesData]) => {
 			if (Array.isArray(commitData)) setCommits(commitData);
-			if (seriesData?.jp) setSeries(seriesData);
+			if (seriesData?.jp) {
+				setSeries({
+					jp: seriesData.jp || [],
+					en: seriesData.en || [],
+					cn: seriesData.cn || [],
+				});
+			}
 		}).finally(() => setLoading(false));
 	}, []);
 
@@ -110,13 +116,11 @@ export default function RecentUpdates({ t }) {
 							{t("pages.home.recentUpdates.seriesTitle")}
 						</span>
 						<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-							{["jp", "en"].map((lang, i) => (
+							{["jp", "en", "cn"].map((lang) => (
 								<button
 									key={lang}
 									onClick={() => setSeriesTab(lang)}
-									className={`px-3 py-1 text-[10px] font-bold transition-colors ${
-										i === 0 ? "border-r border-[var(--border)]" : ""
-									} ${seriesTab === lang
+									className={`px-3 py-1 text-[10px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${seriesTab === lang
 										? "bg-[var(--text)] text-[var(--background)]"
 										: "text-[var(--text)] hover:bg-[var(--card-background)]"
 									}`}>
