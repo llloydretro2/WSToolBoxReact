@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "npm run test:record && npm run test:mahjong && npm run test:damage",
-    "test:record": "node tests/record/test-recordDraft.js && node tests/record/test-recordCsv.js",
+    "test:record": "node tests/record/test-recordDraft.js && node tests/record/test-recordCsv.js && node tests/record/test-recordStats.js",
     "test:mahjong:core": "node tests/mahjong/test-shanten.js && node tests/mahjong/test-shanten-extended.js && node tests/mahjong/test-agari.js && node tests/mahjong/test-ukeire.js && node tests/mahjong/test-fu.js && node tests/mahjong/test-scoring.js",
     "test:mahjong:yaku": "node tests/mahjong/test-yaku.js && node tests/mahjong/test-yakuman.js",
     "test:mahjong": "npm run test:mahjong:core && npm run test:mahjong:yaku && node tests/mahjong/validate-ukeire.js",

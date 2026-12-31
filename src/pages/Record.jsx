@@ -15,6 +15,21 @@ import RecordCard from "../components/record/RecordCard.jsx";
 import ActiveFilters from "../components/record/ActiveFilters.jsx";
 import RecordDialog from "../components/record/RecordDialog.jsx";
 import { buildCsv, downloadCsv, CSV_COLUMNS } from "../utils/recordCsv.js";
+import { exportMatrixPng } from "../utils/recordMatrixPng.js";
+import {
+	computeSummary,
+	computeSeriesWinRate,
+	computeRecentForm,
+	computeCurrentStreak,
+	computeLongestWinStreak,
+	computeTrendData,
+	computeMatchupMatrix,
+	computeDeckData,
+	computeTagData,
+	computeGoesFirstStats,
+	computeCardStats,
+} from "../utils/recordStats.js";
+import AnalysisDialog from "../components/record/AnalysisDialog.jsx";
 import StatsCardView, { EXPORT_CARD_BG } from "../components/record/StatsCard.jsx";
 import { EXPORT_MODULE_IDS } from "../components/record/exportModules.js";
 
@@ -412,203 +427,52 @@ const Record = () => {
 	// 用户主动改变过滤条件时重置分页（不包含 records，避免编辑/创建/删除误触发）
 	useEffect(() => { setVisibleCount(20); }, [tagFilter, deckFilter, searchQuery]);
 
-	const totalMatches = searchedRecords.length;
+	const summary = useMemo(() => computeSummary(searchedRecords), [searchedRecords]);
+	const { total: totalMatches, wins, losses, winRate } = summary;
 
-	const wins = useMemo(
-		() => searchedRecords.filter((record) => record.result === "win").length,
-		[searchedRecords]
+	const unknownSeriesLabel = t("record.display.unknownSeries");
+	const unknownDeckLabel = t("record.display.unknownDeck");
+
+	const mySeriesWinRate = useMemo(
+		() => computeSeriesWinRate(searchedRecords, "playerSeries", unknownSeriesLabel),
+		[searchedRecords, unknownSeriesLabel]
 	);
-	const losses = useMemo(
-		() => searchedRecords.filter((record) => record.result === "lose").length,
-		[searchedRecords]
+	const opponentSeriesWinRate = useMemo(
+		() => computeSeriesWinRate(searchedRecords, "opponentSeries", unknownSeriesLabel),
+		[searchedRecords, unknownSeriesLabel]
 	);
-	const winRate = totalMatches
-		? ((wins / totalMatches) * 100).toFixed(1)
-		: "0.0";
+	const recentForm = useMemo(() => computeRecentForm(searchedRecords), [searchedRecords]);
+	const currentStreak = useMemo(() => computeCurrentStreak(searchedRecords), [searchedRecords]);
+	const longestWinStreak = useMemo(() => computeLongestWinStreak(searchedRecords), [searchedRecords]);
+	const trendData = useMemo(
+		() => computeTrendData(searchedRecords, trendPeriod),
+		[searchedRecords, trendPeriod]
+	);
+	const matchupMatrix = useMemo(
+		() => computeMatchupMatrix(searchedRecords, unknownSeriesLabel),
+		[searchedRecords, unknownSeriesLabel]
+	);
+	const deckData = useMemo(
+		() => computeDeckData(searchedRecords, unknownSeriesLabel, unknownDeckLabel),
+		[searchedRecords, unknownSeriesLabel, unknownDeckLabel]
+	);
+	const tournamentData = useMemo(() => computeTagData(searchedRecords), [searchedRecords]);
+	const goesFirstStats = useMemo(() => computeGoesFirstStats(searchedRecords), [searchedRecords]);
 
-	const mySeriesWinRate = useMemo(() => {
-		const unknownLabel = t("record.display.unknownSeries");
-		const map = {};
-		searchedRecords.forEach((rec) => {
-			const key = rec.playerSeries || unknownLabel;
-			if (!map[key]) map[key] = { total: 0, wins: 0, losses: 0, draws: 0 };
-			map[key].total++;
-			if (rec.result === "win") map[key].wins++;
-			else if (rec.result === "lose") map[key].losses++;
-			else map[key].draws++;
-		});
-		return Object.entries(map)
-			.map(([name, s]) => ({
-				name,
-				...s,
-				winRate: s.total > 0 ? ((s.wins / s.total) * 100).toFixed(1) : "0.0",
-			}))
-			.sort((a, b) => b.total - a.total);
-	}, [searchedRecords, t]);
-
-	const opponentSeriesWinRate = useMemo(() => {
-		const unknownLabel = t("record.display.unknownSeries");
-		const map = {};
-		searchedRecords.forEach((rec) => {
-			const key = rec.opponentSeries || unknownLabel;
-			if (!map[key]) map[key] = { total: 0, wins: 0, losses: 0, draws: 0 };
-			map[key].total++;
-			if (rec.result === "win") map[key].wins++;
-			else if (rec.result === "lose") map[key].losses++;
-			else map[key].draws++;
-		});
-		return Object.entries(map)
-			.map(([name, s]) => ({
-				name,
-				...s,
-				winRate: s.total > 0 ? ((s.wins / s.total) * 100).toFixed(1) : "0.0",
-			}))
-			.sort((a, b) => b.total - a.total);
-	}, [searchedRecords, t]);
-
-	const recentForm = useMemo(() => searchedRecords.slice(0, 15).reverse(), [searchedRecords]);
-
-	const currentStreak = useMemo(() => {
-		if (!searchedRecords.length) return null;
-		const first = searchedRecords[0].result;
-		let count = 0;
-		for (const rec of searchedRecords) {
-			if (rec.result === first) count++;
-			else break;
-		}
-		return { result: first, count };
-	}, [searchedRecords]);
-
-	const longestWinStreak = useMemo(() => {
-		if (!searchedRecords.length) return 0;
-		let max = 0, cur = 0;
-		const sorted = [...searchedRecords].sort(
-			(a, b) => new Date(a.timestamp) - new Date(b.timestamp)
-		);
-		for (const rec of sorted) {
-			if (rec.result === "win") { cur++; if (cur > max) max = cur; }
-			else cur = 0;
-		}
-		return max;
-	}, [searchedRecords]);
-
-	const trendData = useMemo(() => {
-		if (!searchedRecords.length) return [];
-		const groups = {};
-		searchedRecords.forEach((rec) => {
-			const date = new Date(rec.timestamp);
-			let key;
-			if (trendPeriod === "week") {
-				const d = new Date(date);
-				d.setHours(0, 0, 0, 0);
-				d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday
-				key = d.toISOString().split("T")[0];
-			} else {
-				key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-			}
-			if (!groups[key]) groups[key] = { total: 0, wins: 0 };
-			groups[key].total++;
-			if (rec.result === "win") groups[key].wins++;
-		});
-		return Object.entries(groups)
-			.sort(([a], [b]) => a.localeCompare(b))
-			.map(([key, s]) => ({
-				key,
-				...s,
-				winRate: s.total > 0 ? (s.wins / s.total) * 100 : 0,
-				label: trendPeriod === "week"
-					? key.slice(5).replace("-", "/")
-					: key.slice(2).replace("-", "/"),
-			}));
-	}, [searchedRecords, trendPeriod]);
-
-	const matchupMatrix = useMemo(() => {
-		const unknownLabel = t("record.display.unknownSeries");
-		const matrix = {};
-		const mySeriesSet = new Set();
-		const oppSeriesSet = new Set();
-		searchedRecords.forEach((rec) => {
-			const ms = rec.playerSeries || unknownLabel;
-			const os = rec.opponentSeries || unknownLabel;
-			mySeriesSet.add(ms);
-			oppSeriesSet.add(os);
-			if (!matrix[ms]) matrix[ms] = {};
-			if (!matrix[ms][os]) matrix[ms][os] = { total: 0, wins: 0 };
-			matrix[ms][os].total++;
-			if (rec.result === "win") matrix[ms][os].wins++;
-		});
-		const myRows = [...mySeriesSet].sort();
-		const oppCols = [...oppSeriesSet].sort();
-		return { matrix, myRows, oppCols };
-	}, [searchedRecords, t]);
-
-	const deckData = useMemo(() => {
-		const unknownSeries = t("record.display.unknownSeries");
-		const unknownDeck = t("record.display.unknownDeck");
-		const map = {};
-		searchedRecords.forEach((rec) => {
-			const series = rec.playerSeries || unknownSeries;
-			const deck = rec.playerDeckName || unknownDeck;
-			const key = `${series}\x00${deck}`;
-			if (!map[key]) map[key] = { series, deck, total: 0, wins: 0, losses: 0, draws: 0 };
-			map[key].total++;
-			if (rec.result === "win") map[key].wins++;
-			else if (rec.result === "lose") map[key].losses++;
-			else map[key].draws++;
-		});
-		return Object.entries(map)
-			.map(([, s]) => ({
-				name: `${s.series} / ${s.deck}`,
-				series: s.series,
-				deck: s.deck,
-				total: s.total, wins: s.wins, losses: s.losses, draws: s.draws,
-				winRate: s.total > 0 ? ((s.wins / s.total) * 100).toFixed(1) : "0.0",
-			}))
-			.sort((a, b) => b.total - a.total);
-	}, [searchedRecords, t]);
-
-	const tournamentData = useMemo(() => {
-		const map = {};
-		searchedRecords.forEach((rec) => {
-			if (!rec.tags?.length) return;
-			rec.tags.forEach((tag) => {
-				if (!map[tag]) map[tag] = { total: 0, wins: 0, losses: 0, draws: 0 };
-				map[tag].total++;
-				if (rec.result === "win") map[tag].wins++;
-				else if (rec.result === "lose") map[tag].losses++;
-				else map[tag].draws++;
-			});
-		});
-		return Object.entries(map)
-			.map(([name, s]) => ({
-				name, ...s,
-				winRate: s.total > 0 ? ((s.wins / s.total) * 100).toFixed(1) : "0.0",
-			}))
-			.sort((a, b) => b.total - a.total);
-	}, [searchedRecords]);
-
-	// 导出预览打开时，可见预览与离屏导出层会各调一次，且内部有 4 次 [...arr].sort()。
-	const cardStats = useMemo(() => {
-		const oppMin = opponentSeriesWinRate.filter((s) => s.total >= 3);
-		const goesFirstRecs  = searchedRecords.filter((r) => r.goesFirst === true);
-		const goesSecondRecs = searchedRecords.filter((r) => r.goesFirst === false);
-		const gfRate = (recs) => recs.length === 0 ? 0
-			: Math.round(recs.filter((r) => r.result === "win").length / recs.length * 100);
-		return {
-			total: totalMatches, wins, losses, winRate, currentStreak, longestWinStreak,
-			goesFirst: {
-				firstRate:   gfRate(goesFirstRecs),  firstTotal:  goesFirstRecs.length,
-				secondRate:  gfRate(goesSecondRecs), secondTotal: goesSecondRecs.length,
-			},
-			topDecks:   deckData.slice(0, 3),
-			bestDeck:   [...deckData].sort((a, b) => parseFloat(b.winRate) - parseFloat(a.winRate)).find((d) => d.total >= 3) || null,
-			hardestOpp: [...oppMin].sort((a, b) => parseFloat(a.winRate) - parseFloat(b.winRate))[0] || null,
-			easiestOpp: [...oppMin].sort((a, b) => parseFloat(b.winRate) - parseFloat(a.winRate))[0] || null,
-			topTags:    tournamentData.slice(0, 3),
-			trendData,
-		};
-	}, [opponentSeriesWinRate, searchedRecords, totalMatches, wins, losses, winRate,
-		currentStreak, longestWinStreak, deckData, tournamentData, trendData]);
+	const cardStats = useMemo(
+		() =>
+			computeCardStats({
+				records: searchedRecords,
+				summary,
+				currentStreak,
+				longestWinStreak,
+				opponentSeriesWinRate,
+				deckData,
+				tagData: tournamentData,
+				trendData,
+			}),
+		[searchedRecords, summary, currentStreak, longestWinStreak, opponentSeriesWinRate, deckData, tournamentData, trendData]
+	);
 
 	const getDateLabel = () =>
 		datePreset === "all"    ? t("record.filter.all")
@@ -738,166 +602,7 @@ const Record = () => {
 		}
 	};
 
-	const exportMatrixPNG = () => {
-		const { matrix, myRows, oppCols } = matchupMatrix;
-		if (!myRows.length || !oppCols.length) return;
-
-		const dpr = Math.min(window.devicePixelRatio || 1, 2);
-		const cellW = 76;
-		const cellH = 54;
-		const rowHeaderW = 112;
-		const colHeaderH = 64;
-		const pad = 24;
-		const titleH = 48;
-		const legendH = 28;
-
-		const logicalW = pad * 2 + rowHeaderW + oppCols.length * cellW;
-		const logicalH = pad + titleH + colHeaderH + myRows.length * cellH + legendH + pad;
-
-		const canvas = document.createElement("canvas");
-		canvas.width = logicalW * dpr;
-		canvas.height = logicalH * dpr;
-		const ctx = canvas.getContext("2d");
-		ctx.scale(dpr, dpr);
-
-		const cs = getComputedStyle(document.documentElement);
-		const cText          = cs.getPropertyValue("--text").trim();
-		const cTextSecondary = cs.getPropertyValue("--text-secondary").trim();
-		const cTextMuted     = cs.getPropertyValue("--text-muted").trim();
-		const cBorder        = cs.getPropertyValue("--border").trim();
-		const cBackground    = cs.getPropertyValue("--background").trim();
-		const cPrimary       = cs.getPropertyValue("--primary").trim();
-
-		const roundedRect = (x, y, w, h, r) => {
-			ctx.beginPath();
-			ctx.moveTo(x + r, y);
-			ctx.lineTo(x + w - r, y);
-			ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-			ctx.lineTo(x + w, y + h - r);
-			ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-			ctx.lineTo(x + r, y + h);
-			ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-			ctx.lineTo(x, y + r);
-			ctx.quadraticCurveTo(x, y, x + r, y);
-			ctx.closePath();
-		};
-
-		const truncate = (str, maxW, font) => {
-			ctx.font = font;
-			if (ctx.measureText(str).width <= maxW) return str;
-			while (str.length > 1 && ctx.measureText(str + "…").width > maxW) str = str.slice(0, -1);
-			return str + "…";
-		};
-
-		// 导出图片固定白底：这张 PNG 是拿去分享的，跟随站点主题反而不便于阅读
-		ctx.fillStyle = "#ffffff";
-		ctx.fillRect(0, 0, logicalW, logicalH);
-
-		// Title
-		ctx.fillStyle = cTextSecondary;
-		ctx.font = "bold 16px sans-serif";
-		ctx.textBaseline = "middle";
-		ctx.fillText(t("record.stats.matchupTitle"), pad, pad + titleH / 2);
-
-		const startX = pad + rowHeaderW;
-		const startY = pad + titleH + colHeaderH;
-
-		// Column headers
-		const colFont = "bold 11px sans-serif";
-		oppCols.forEach((col, ci) => {
-			const cx = startX + ci * cellW + cellW / 2;
-			ctx.save();
-			ctx.translate(cx, pad + titleH + colHeaderH - 10);
-			ctx.rotate(-Math.PI / 4);
-			ctx.fillStyle = cTextMuted;
-			ctx.font = colFont;
-			ctx.textAlign = "left";
-			ctx.textBaseline = "middle";
-			ctx.fillText(truncate(col, 72, colFont), 0, 0);
-			ctx.restore();
-		});
-
-		// Grid lines
-		ctx.strokeStyle = cBorder;
-		ctx.lineWidth = 1;
-		myRows.forEach((_, ri) => {
-			const y = startY + ri * cellH;
-			ctx.beginPath();
-			ctx.moveTo(pad, y);
-			ctx.lineTo(logicalW - pad, y);
-			ctx.stroke();
-		});
-
-		// Rows
-		const rowLabelFont = "bold 11px sans-serif";
-		myRows.forEach((row, ri) => {
-			const y = startY + ri * cellH;
-			const cy = y + cellH / 2;
-
-			// Row label
-			ctx.fillStyle = cText;
-			ctx.font = rowLabelFont;
-			ctx.textAlign = "left";
-			ctx.textBaseline = "middle";
-			ctx.fillText(truncate(row, rowHeaderW - 8, rowLabelFont), pad, cy);
-
-			// Cells
-			oppCols.forEach((col, ci) => {
-				const x = startX + ci * cellW;
-				const cell = matrix[row]?.[col];
-
-				if (!cell) {
-					ctx.fillStyle = cBackground;
-					roundedRect(x + 3, y + 4, cellW - 6, cellH - 8, 6);
-					ctx.fill();
-					ctx.fillStyle = cPrimary;
-					ctx.font = "13px sans-serif";
-					ctx.textAlign = "center";
-					ctx.textBaseline = "middle";
-					ctx.fillText("—", x + cellW / 2, cy);
-					return;
-				}
-
-				const rate = cell.wins / cell.total;
-				const hue = Math.round(rate * 120);
-				ctx.fillStyle = `hsla(${hue}, 55%, 45%, 0.88)`;
-				roundedRect(x + 3, y + 4, cellW - 6, cellH - 8, 6);
-				ctx.fill();
-
-				ctx.fillStyle = "#ffffff";
-				ctx.font = "bold 14px sans-serif";
-				ctx.textAlign = "center";
-				ctx.textBaseline = "middle";
-				ctx.fillText(`${(rate * 100).toFixed(0)}%`, x + cellW / 2, cy - 6);
-
-				ctx.font = "10px sans-serif";
-				ctx.fillStyle = "rgba(255,255,255,0.78)";
-				ctx.fillText(`${cell.wins}/${cell.total}`, x + cellW / 2, cy + 9);
-			});
-		});
-
-		// Legend
-		const legendY = startY + myRows.length * cellH + 10;
-		const legendBarW = 100;
-		const legendStartX = logicalW - pad - legendBarW;
-		for (let i = 0; i < legendBarW; i++) {
-			const hue = Math.round((i / legendBarW) * 120);
-			ctx.fillStyle = `hsla(${hue}, 55%, 45%, 0.88)`;
-			ctx.fillRect(legendStartX + i, legendY, 1, 8);
-		}
-		ctx.fillStyle = cTextMuted;
-		ctx.font = "10px sans-serif";
-		ctx.textAlign = "right";
-		ctx.textBaseline = "top";
-		ctx.fillText("0%", legendStartX - 4, legendY);
-		ctx.textAlign = "left";
-		ctx.fillText("100%", legendStartX + legendBarW + 4, legendY);
-
-		const link = document.createElement("a");
-		link.download = "matchup-matrix.png";
-		link.href = canvas.toDataURL("image/png");
-		link.click();
-	};
+	const exportMatrixPNG = () => exportMatrixPng(matchupMatrix, t("record.stats.matchupTitle"));
 
 	const historyAbortRef = useRef(null);
 	useEffect(() => () => historyAbortRef.current?.abort(), []);
@@ -1853,388 +1558,32 @@ const Record = () => {
 
 		{/* ── Unified analysis dialog ────────────────── */}
 		{analysisDialogOpen && (
-			<RecordDialog open onClose={() => setAnalysisDialogOpen(false)} panelClassName="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl overflow-hidden shadow-2xl bg-white">
-
-				{/* Header */}
-				<div className="px-5 py-4 bg-[var(--text-muted)] flex items-center justify-between shrink-0">
-					<p className="font-bold text-base text-white">{t("record.stats.analysisTitle")}</p>
-					<button onClick={() => setAnalysisDialogOpen(false)} className="text-white/70 hover:text-white transition-colors">
-						<XIcon size={16} />
-					</button>
-				</div>
-
-				{/* Tab bar */}
-				<div className="px-5 pt-4 shrink-0">
-					<div className="flex bg-[var(--card-background)] rounded-xl p-1">
-						{[
-							{ idx: 0, label: t("record.stats.tabForm") },
-							{ idx: 1, label: t("record.stats.tabMySeries") },
-							{ idx: 2, label: t("record.stats.tabOpponentSeries") },
-							{ idx: 3, label: t("record.stats.tabMatchup") },
-						{ idx: 4, label: t("record.stats.tabTags") },
-						{ idx: 5, label: t("record.stats.tabDeck") },
-						].map(({ idx, label }) => (
-							<button
-								key={idx}
-								onClick={() => setAnalysisTab(idx)}
-								className={`flex-1 py-1.5 text-xs rounded-lg font-bold transition-all duration-200 ${
-									analysisTab === idx
-										? "bg-white text-[var(--text-muted)] shadow-sm"
-										: "text-[var(--text-muted)] opacity-50 hover:opacity-80"
-								}`}>
-								{label}
-							</button>
-						))}
-					</div>
-				</div>
-
-				{/* Content */}
-				<div className="flex-1 overflow-auto p-5">
-
-					{/* ── Tab 0: Recent Form ───────────────────── */}
-					{analysisTab === 0 && (
-						<div>
-							<div className="flex items-center gap-3 mb-2">
-								<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("record.stats.recentFormTitle")}</span>
-								<div className="flex-1 border-t border-[var(--border)]" />
-							</div>
-							<p className="text-xs text-[var(--text-muted)] mb-4">{t("record.stats.recentFormDesc")}</p>
-							<div className="flex flex-wrap gap-1.5 mb-4">
-								{recentForm.length === 0 ? (
-									<p className="text-sm text-[var(--text-muted)]">{t("record.charts.noData")}</p>
-								) : recentForm.map((rec, i) => (
-									<div
-										key={rec._id || i}
-										title={new Date(rec.timestamp).toLocaleDateString()}
-										className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-[10px] font-black select-none ${
-											rec.result === "win" ? "bg-[var(--success)]"
-											: rec.result === "lose" ? "bg-[var(--error)]"
-											: "bg-[var(--draw)]"}`}>
-										{rec.result === "win" ? "W" : rec.result === "lose" ? "L" : "D"}
-									</div>
-								))}
-							</div>
-							{currentStreak && (
-								<div className="flex flex-wrap gap-2 mb-5">
-									<span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold ${
-										currentStreak.result === "win"
-											? "bg-[var(--success-tint)] text-[var(--success-strong)]"
-											: currentStreak.result === "lose"
-											? "bg-[var(--error-tint)] text-[var(--error-strong)]"
-											: "bg-[var(--draw-tint)] text-[var(--draw-strong)]"}`}>
-										{currentStreak.result === "win"
-											? t("record.stats.streakWin", { count: currentStreak.count })
-											: currentStreak.result === "lose"
-											? t("record.stats.streakLose", { count: currentStreak.count })
-											: t("record.stats.streakDraw", { count: currentStreak.count })}
-									</span>
-									<span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--card-background)] text-[var(--text-secondary)]">
-										{t("record.stats.longestStreak", { count: longestWinStreak })}
-									</span>
-								</div>
-							)}
-							<div className="flex items-center gap-3 mb-3">
-								<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("record.stats.basicSection")}</span>
-								<div className="flex-1 border-t border-[var(--border)]" />
-							</div>
-							<div className="grid grid-cols-2 gap-2">
-								{[
-									{ label: t("record.stats.totalLabel"), value: totalMatches, color: "text-[var(--text)]" },
-									{ label: t("record.stats.winRateLabel"), value: `${winRate}%`, color: "text-[var(--success)]" },
-									{ label: t("record.stats.winsLabel"), value: wins, color: "text-[var(--success)]" },
-									{ label: t("record.stats.lossesLabel"), value: losses, color: "text-[var(--error)]" },
-								].map(({ label, value, color }) => (
-									<div key={label} className="border border-[var(--border)] rounded-xl p-3 flex flex-col gap-0.5 bg-white/70">
-										<span className={`text-2xl font-black ${color}`}>{value}</span>
-										<span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{label}</span>
-									</div>
-								))}
-							</div>
-
-							{/* ── Trend chart ──────────────────────── */}
-							<div className="flex items-center gap-3 mt-5 mb-2">
-								<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("record.stats.trendTitle")}</span>
-								<div className="flex-1 border-t border-[var(--border)]" />
-								<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-									{[
-										{ key: "month", label: t("record.stats.trendMonth") },
-										{ key: "week", label: t("record.stats.trendWeek") },
-									].map((opt) => (
-										<button
-											key={opt.key}
-											onClick={() => setTrendPeriod(opt.key)}
-											className={`px-2.5 py-1 text-[10px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors
-												${trendPeriod === opt.key
-													? "bg-[var(--text)] text-[var(--background)]"
-													: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"}`}>
-											{opt.label}
-										</button>
-									))}
-								</div>
-							</div>
-							{trendData.length < 2 ? (
-								<p className="text-xs text-center text-[var(--text-muted)] py-4">{t("record.stats.trendNotEnough")}</p>
-							) : (() => {
-								const cW = 400, cH = 130;
-								const pL = 32, pR = 6, pT = 10, pB = 22;
-								const iW = cW - pL - pR;
-								const iH = cH - pT - pB;
-								const maxTotal = Math.max(...trendData.map((d) => d.total));
-								const pts = trendData.map((d, i) => ({
-									...d,
-									x: pL + (trendData.length === 1 ? iW / 2 : (i / (trendData.length - 1)) * iW),
-									y: pT + iH - (d.winRate / 100) * iH,
-								}));
-								const step = trendData.length <= 8 ? 1 : trendData.length <= 14 ? 2 : Math.ceil(trendData.length / 7);
-								return (
-									<svg viewBox={`0 0 ${cW} ${cH}`} className="w-full" style={{ height: "auto" }}>
-										{[0, 50, 100].map((pct) => {
-											const gy = pT + iH - (pct / 100) * iH;
-											return (
-												<g key={pct}>
-													<line x1={pL} y1={gy} x2={cW - pR} y2={gy}
-														stroke={pct === 50 ? "var(--primary)" : "var(--border)"}
-														strokeWidth={pct === 50 ? 1 : 0.5}
-														strokeDasharray={pct === 50 ? "4 3" : undefined} />
-													<text x={pL - 3} y={gy + 3.5} textAnchor="end" fontSize="7.5" fill="var(--text-muted)">{pct}%</text>
-												</g>
-											);
-										})}
-										{pts.map((pt, i) => {
-											const bW = Math.min(iW / trendData.length * 0.55, 20);
-											const bH = maxTotal > 0 ? (pt.total / maxTotal) * iH * 0.28 : 0;
-											return <rect key={i} x={pt.x - bW / 2} y={pT + iH - bH}
-												width={bW} height={bH} fill="var(--card-background)" rx="2" />;
-										})}
-										<polyline
-											points={pts.map((pt) => `${pt.x},${pt.y}`).join(" ")}
-											fill="none" stroke="var(--text-muted)" strokeWidth="1.8"
-											strokeLinejoin="round" strokeLinecap="round" />
-										{pts.map((pt, i) => (
-											<circle key={i} cx={pt.x} cy={pt.y} r="3" fill="var(--text-muted)" stroke="white" strokeWidth="1.2">
-												<title>{`${pt.key}  ${pt.winRate.toFixed(0)}%  (${t("record.stats.recordSummary", { wins: pt.wins, total: pt.total })})`}</title>
-											</circle>
-										))}
-										{pts.map((pt, i) => {
-											if (i % step !== 0 && i !== pts.length - 1) return null;
-											return (
-												<text key={i} x={pt.x} y={cH - 4} textAnchor="middle" fontSize="8" fill="var(--text-muted)">
-													{pt.label}
-												</text>
-											);
-										})}
-									</svg>
-								);
-							})()}
-						</div>
-					)}
-
-					{/* ── Goes first stats (Tab 0) ─────────────── */}
-					{analysisTab === 0 && (() => {
-						const firstRecs  = searchedRecords.filter((r) => r.goesFirst === true);
-						const secondRecs = searchedRecords.filter((r) => r.goesFirst === false);
-						const rate = (recs) => recs.length === 0 ? null : Math.round(recs.filter((r) => r.result === "win").length / recs.length * 100);
-						const firstRate  = rate(firstRecs);
-						const secondRate = rate(secondRecs);
-						if (firstRecs.length === 0 && secondRecs.length === 0) return null;
-						return (
-							<div className="mt-4 border border-[var(--border)] rounded-2xl p-4 bg-white/70">
-								<div className="flex items-center gap-3 mb-3">
-									<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("record.stats.goesFirstTitle")}</span>
-									<div className="flex-1 border-t border-[var(--border)]" />
-								</div>
-								<div className="grid grid-cols-2 gap-3">
-									{[
-										{ label: t("record.form.goesFirst.first"),  recs: firstRecs,  rate: firstRate },
-										{ label: t("record.form.goesFirst.second"), recs: secondRecs, rate: secondRate },
-									].map(({ label, recs, rate: r }) => (
-										<div key={label} className="text-center p-3 rounded-xl bg-[var(--card-background)]">
-											<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-1">{label}</p>
-											<p className="text-2xl font-black text-[var(--text-muted)]">{r === null ? "—" : `${r}%`}</p>
-											<p className="text-[11px] text-[var(--text-muted)]">{recs.length} {t("record.stats.matchesUnit")}</p>
-										</div>
-									))}
-								</div>
-							</div>
-						);
-					})()}
-
-					{/* ── Tab 1: My Series ─────────────────────── */}
-					{(analysisTab === 1 || analysisTab === 2 || analysisTab === 4 || analysisTab === 5) && (() => {
-						const baseData = analysisTab === 1 ? mySeriesWinRate
-							: analysisTab === 2 ? opponentSeriesWinRate
-							: analysisTab === 4 ? tournamentData
-							: deckData;
-						const desc = analysisTab === 1 ? t("record.stats.mySeriesDesc")
-							: analysisTab === 2 ? t("record.stats.opponentSeriesDesc")
-							: analysisTab === 4 ? t("record.stats.tagsDesc")
-							: t("record.stats.deckDesc");
-						const sorted = [...baseData].sort((a, b) => {
-							if (seriesSort === "winRate_desc") return parseFloat(b.winRate) - parseFloat(a.winRate);
-							if (seriesSort === "winRate_asc") return parseFloat(a.winRate) - parseFloat(b.winRate);
-							if (seriesSort === "wins_desc") return b.wins - a.wins;
-							if (seriesSort === "wins_asc") return a.wins - b.wins;
-							return b.total - a.total;
-						});
-						const sortOptions = [
-							{ key: "total", label: t("record.stats.sortByTotal") },
-							{ key: "winRate_desc", label: t("record.stats.sortByWinRateDesc") },
-							{ key: "winRate_asc", label: t("record.stats.sortByWinRateAsc") },
-							{ key: "wins_desc", label: t("record.stats.sortByWinsDesc") },
-							{ key: "wins_asc", label: t("record.stats.sortByWinsAsc") },
-						];
-						return (
-							<div>
-								<div className="flex items-center gap-3 mb-2">
-									<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("record.stats.seriesBreakdownTitle")}</span>
-									<div className="flex-1 border-t border-[var(--border)]" />
-								</div>
-								<p className="text-xs text-[var(--text-muted)] mb-3">{desc}</p>
-								<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden mb-4">
-									{sortOptions.map((opt) => (
-										<button
-											key={opt.key}
-											onClick={() => setSeriesSort(opt.key)}
-											className={`px-3 py-1.5 text-[11px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors
-												${seriesSort === opt.key
-													? "bg-[var(--text)] text-[var(--background)]"
-													: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"}`}>
-											{opt.label}
-										</button>
-									))}
-								</div>
-								{sorted.length === 0 ? (
-									<p className="text-sm text-center text-[var(--text-muted)] py-8">{t("record.charts.noData")}</p>
-								) : (
-									<div className="flex flex-col gap-2.5">
-										{sorted.map((item) => (
-											<div
-											key={item.name}
-											className={`flex items-center gap-3 ${analysisTab === 5 ? "cursor-pointer rounded-xl px-2 py-1 -mx-2 hover:bg-[var(--card-background)] transition-colors" : ""}`}
-											onClick={analysisTab === 5 ? () => { setDeckFilter({ series: item.series, deck: item.deck }); setAnalysisDialogOpen(false); } : undefined}>
-												{analysisTab === 5 ? (
-															<div className="shrink-0 w-32 flex flex-col gap-0.5 min-w-0">
-																<span className="text-[10px] text-[var(--text-muted)] truncate" title={item.series}>{item.series}</span>
-																<span className="text-xs font-medium text-[var(--text)] truncate" title={item.deck}>{item.deck}</span>
-															</div>
-														) : (
-															<span className="text-xs text-[var(--text)] truncate shrink-0 w-24">{item.name}</span>
-														)}
-												<div className={`flex-1 flex rounded-full overflow-hidden bg-[var(--card-background)] ${analysisTab === 5 ? "h-8" : "h-5"}`}>
-													{item.wins > 0 && <div className="bg-[var(--success)] h-full" style={{ width: `${(item.wins / item.total) * 100}%` }} />}
-													{item.draws > 0 && <div className="bg-[var(--draw)] h-full" style={{ width: `${(item.draws / item.total) * 100}%` }} />}
-													{item.losses > 0 && <div className="bg-[var(--error)] h-full" style={{ width: `${(item.losses / item.total) * 100}%` }} />}
-												</div>
-												<div className="shrink-0 text-right w-20">
-													<span className="text-xs font-bold text-[var(--text-muted)]">{item.winRate}%</span>
-													<span className="text-[10px] text-[var(--text-muted)] ml-1">{t("record.stats.gamesCount", { count: item.total })}</span>
-												</div>
-											</div>
-										))}
-									</div>
-								)}
-							</div>
-						);
-					})()}
-
-				{/* ── Tab 3: Matchup Matrix ────────────────── */}
-					{analysisTab === 3 && (() => {
-						const { matrix, myRows, oppCols } = matchupMatrix;
-						const cellStyle = (wins, total) => {
-							if (!total) return {};
-							const hue = Math.round((wins / total) * 120);
-							return { backgroundColor: `hsla(${hue}, 55%, 48%, 0.80)` };
-						};
-						return (
-							<div>
-								<div className="flex items-center gap-3 mb-2">
-									<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("record.stats.matchupTitle")}</span>
-									<div className="flex-1 border-t border-[var(--border)]" />
-									{myRows.length > 0 && (
-										<button
-											onClick={exportMatrixPNG}
-											className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text-muted)] transition-colors">
-											{t("record.stats.exportPNG")}
-										</button>
-									)}
-								</div>
-								<p className="text-xs text-[var(--text-muted)] mb-4">{t("record.stats.matchupDesc")}</p>
-								{myRows.length === 0 ? (
-									<p className="text-sm text-center text-[var(--text-muted)] py-8">{t("record.charts.noData")}</p>
-								) : (
-									<div className="overflow-x-auto">
-										<table className="text-[11px] border-collapse w-full">
-											<thead>
-												<tr>
-													<th className="sticky left-0 bg-white z-10 p-2 min-w-[88px] max-w-[88px]" />
-													{oppCols.map((col) => (
-														<th key={col} className="p-1.5 font-bold text-center min-w-[56px]">
-															<span className="block truncate max-w-[56px] text-[var(--text-secondary)] text-[10px]" title={col}>{col}</span>
-														</th>
-													))}
-												</tr>
-											</thead>
-											<tbody>
-												{myRows.map((row) => (
-													<tr key={row} className="border-t border-[var(--border)]">
-														<td className="sticky left-0 bg-white z-10 py-2 px-2 font-bold text-[var(--text)] truncate max-w-[88px]" title={row}>
-															{row}
-														</td>
-														{oppCols.map((col) => {
-															const cell = matrix[row]?.[col];
-															if (!cell) return (
-																<td key={col} className="p-1.5 text-center text-[var(--text-muted)] opacity-30">—</td>
-															);
-															return (
-																<td
-																	key={col}
-																	className="p-1 text-center"
-																	title={`${(cell.wins / cell.total * 100).toFixed(0)}%  ${t("record.stats.recordSummary", { wins: cell.wins, total: cell.total })}`}>
-																	<div
-																		className="rounded-md flex flex-col items-center justify-center py-1.5 px-1"
-																		style={cellStyle(cell.wins, cell.total)}>
-																		<span className="font-black text-white leading-none">
-																			{(cell.wins / cell.total * 100).toFixed(0)}%
-																		</span>
-																		<span className="text-white/70 text-[9px] leading-none mt-0.5">
-																			{cell.wins}/{cell.total}
-																		</span>
-																	</div>
-																</td>
-															);
-														})}
-													</tr>
-												))}
-											</tbody>
-										</table>
-									</div>
-								)}
-								{/* Legend */}
-								<div className="flex items-center gap-2 mt-4 justify-end">
-									<span className="text-[10px] text-[var(--text-muted)]">{t("record.stats.matchupLegend")}</span>
-									<div className="flex rounded overflow-hidden h-3 w-20">
-										{Array.from({ length: 10 }, (_, i) => {
-											const hue = Math.round((i / 9) * 120);
-											return <div key={i} className="flex-1 h-full" style={{ backgroundColor: `hsla(${hue}, 55%, 48%, 0.80)` }} />;
-										})}
-									</div>
-									<span className="text-[10px] font-bold text-[var(--success-strong)]">100%</span>
-								</div>
-							</div>
-						);
-					})()}
-
-				</div>
-
-				{/* Footer */}
-				<div className="px-5 py-3 border-t border-[var(--border)] flex justify-end shrink-0">
-					<button
-						onClick={() => setAnalysisDialogOpen(false)}
-						className="px-5 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors">
-						{t("record.stats.close")}
-					</button>
-				</div>
-			</RecordDialog>
+			<AnalysisDialog
+				onClose={() => setAnalysisDialogOpen(false)}
+				analysisTab={analysisTab}
+				setAnalysisTab={setAnalysisTab}
+				seriesSort={seriesSort}
+				setSeriesSort={setSeriesSort}
+				trendPeriod={trendPeriod}
+				setTrendPeriod={setTrendPeriod}
+				summary={summary}
+				recentForm={recentForm}
+				currentStreak={currentStreak}
+				longestWinStreak={longestWinStreak}
+				trendData={trendData}
+				goesFirstStats={goesFirstStats}
+				mySeriesWinRate={mySeriesWinRate}
+				opponentSeriesWinRate={opponentSeriesWinRate}
+				tagData={tournamentData}
+				deckData={deckData}
+				matchupMatrix={matchupMatrix}
+				onSelectDeck={(item) => {
+					setDeckFilter({ series: item.series, deck: item.deck });
+					setAnalysisDialogOpen(false);
+				}}
+				onExportMatrix={exportMatrixPNG}
+				t={t}
+			/>
 		)}
 
 			{/* Reset Confirmation Dialog */}

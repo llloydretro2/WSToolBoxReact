@@ -16,7 +16,7 @@ npm run build            # Production build → dist/
 npm run preview          # Preview dist/
 npm run lint             # ESLint (must pass with 0 errors)
 npm test                 # Run all suites (record + mahjong + wsDamage)
-npm run test:record      # tests/record/{test-recordDraft,test-recordCsv}.js
+npm run test:record      # tests/record/{test-recordDraft,test-recordCsv,test-recordStats}.js
 npm run test:mahjong     # Core + yaku + optional Python ukeire validation
 npm run test:damage      # tests/wsDamage/{test-engine,test-cross-validation}.js
 ```
@@ -48,7 +48,7 @@ WSToolBoxFrontend/
 │   ├── data/pinnedMessage.md # Home pinned notice (loaded as raw markdown)
 │   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + cards/, damage/, home/, mahjong/, record/
 │   ├── pages/                # Route-level page components
-│   └── utils/                # api.js, recordCsv.js, recordDraft.js + mahjong/, wsCardMaker/, wsDamage/
+│   └── utils/                # api.js, record{Csv,Draft,MatrixPng,Stats}.js + mahjong/, wsCardMaker/, wsDamage/
 ├── tests/
 │   ├── mahjong/              # Shanten/agari/ukeire/yaku/yakuman/fu/scoring tests & Python cross-checks
 │   ├── record/               # recordDraft & recordCsv tests
