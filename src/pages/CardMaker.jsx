@@ -86,8 +86,9 @@ export default function CardMaker() {
   const fileRef    = useRef(null);
   const renderTimer = useRef(null);
   const renderSeqRef = useRef(0);
-  const prevCardRef = useRef(card);
-  const prevArtRef = useRef(artURL);
+  const prevCardRef = useRef(null);
+  const prevArtRef = useRef(null);
+  const prevTransformRef = useRef(artTransform);
 
   const update = useCallback((field, value) => {
     setCard(prev => ({ ...prev, [field]: value }));
@@ -112,12 +113,18 @@ export default function CardMaker() {
 
   // Re-render canvas on any card/art/transform change with sequence guard
   useEffect(() => {
-    const onlyTransformChanged = prevCardRef.current === card && prevArtRef.current === artURL;
+    const isInitial = prevCardRef.current === null;
+    const onlyTransformChanged =
+      !isInitial &&
+      prevCardRef.current === card &&
+      prevArtRef.current === artURL &&
+      prevTransformRef.current !== artTransform;
     prevCardRef.current = card;
     prevArtRef.current = artURL;
+    prevTransformRef.current = artTransform;
     if (onlyTransformChanged && !artURL) return;
 
-    const delay = onlyTransformChanged ? 50 : 120;
+    const delay = isInitial ? 0 : onlyTransformChanged ? 50 : 120;
     clearTimeout(renderTimer.current);
     renderTimer.current = setTimeout(async () => {
       if (!canvasRef.current) return;
