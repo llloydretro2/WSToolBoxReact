@@ -86,7 +86,11 @@
       "button": "决定",
       "again": "再次决定",
       "first": "先攻",
-      "second": "後攻"
+      "second": "後攻",
+      "tapHint": "点击卡面或按钮开始抽取",
+      "flipping": "抽取中…",
+      "sessionStats": "本次：先攻 {{first}} · 後攻 {{second}}",
+      "clearHistory": "清空"
     },
     "pickPacks": {
       "title": "随机开包",
@@ -215,6 +219,10 @@
       "noResultsAction": "重置筛选"
     }
   },
+  "tools": {
+    "soundOn": "开启音效",
+    "soundOff": "静音"
+  },
   "dice": {
     "title": "骰子",
     "subtitle": "多组骰子同时投掷，结果即时显示",
@@ -224,16 +232,25 @@
     "rollButton": "投骰",
     "addButton": "添加骰子",
     "resetButton": "重置",
-    "resultsTitle": "投骰结果"
+    "resultsTitle": "投骰结果",
+    "groupLabel": "第 {{index}} 组 · D{{sides}}",
+    "rollGroup": "单投",
+    "quickRoll": "快速投掷",
+    "historyTitle": "最近投掷",
+    "clearHistory": "清空"
   },
   "chessClock": {
     "title": "棋钟",
-    "subtitle": "轻触当前回合的玩家按钮即可切换。",
+    "subtitle": "轻触己方面板结束回合，切换到对手计时",
     "statusRunning": "{{player}} 正在计时",
     "statusPaused": "计时已暂停",
     "playerLabel": "玩家 {{index}}",
-    "playerHint": "点击以宣告回合结束并切换到对手。",
-    "activeChip": "当前行动",
+    "playerHint": "轻触开始对手计时",
+    "waitingHint": "等待对手操作",
+    "activeChip": "计时中",
+    "moves": "{{count}} 回合",
+    "matchTotalLabel": "对局总时间",
+    "flipTop": "面对面翻转上方",
     "pauseButton": "暂停计时",
     "resumeButton": "继续计时",
     "switchButton": "切换行动方",
@@ -632,13 +649,17 @@
   },
   "audio": {
     "title": "音效面板",
-    "subtitle": "点击卡片播放背景音效，支持循环与音量调节",
+    "subtitle": "支持背景循环与音效连发模式",
     "loading": "正在加载音效列表…",
     "empty": "暂无音频文件",
     "loop": "循环播放",
     "volume": "音量",
     "prev": "上一曲",
-    "next": "下一曲"
+    "next": "下一曲",
+    "modeBgm": "BGM",
+    "modeSfx": "连发",
+    "searchPlaceholder": "搜索音效名称…",
+    "stopAll": "停止全部 ({{count}})"
   },
   "mahjong": {
     "title": "麻将役种路线分析",

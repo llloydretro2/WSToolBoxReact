@@ -1,6 +1,6 @@
 // 简单的API请求函数，自动处理401错误
 // 使用 VITE_BACKEND_URL 环境变量作为后端基地址，回退到 https://api.cardtoolbox.org
-const BACKEND_URL =
+export const BACKEND_URL =
 	import.meta.env.VITE_BACKEND_URL || "https://api.cardtoolbox.org";
 
 export const apiRequest = async (url, options = {}) => {

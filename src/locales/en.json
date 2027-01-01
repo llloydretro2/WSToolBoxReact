@@ -86,7 +86,11 @@
       "button": "Decide",
       "again": "Decide Again",
       "first": "First",
-      "second": "Second"
+      "second": "Second",
+      "tapHint": "Tap the card or button to draw",
+      "flipping": "Flipping…",
+      "sessionStats": "Session: First {{first}} · Second {{second}}",
+      "clearHistory": "Clear"
     },
     "pickPacks": {
       "title": "Pick Packs",
@@ -215,6 +219,10 @@
       "noResultsAction": "Reset filters"
     }
   },
+  "tools": {
+    "soundOn": "Enable sound effects",
+    "soundOff": "Mute sound effects"
+  },
   "dice": {
     "title": "Dice",
     "subtitle": "Roll multiple dice groups at once and see results instantly",
@@ -224,16 +232,25 @@
     "rollButton": "Roll",
     "addButton": "Add Dice",
     "resetButton": "Reset",
-    "resultsTitle": "Roll Results"
+    "resultsTitle": "Roll Results",
+    "groupLabel": "Group {{index}} · D{{sides}}",
+    "rollGroup": "Roll",
+    "quickRoll": "Quick Roll",
+    "historyTitle": "Recent Rolls",
+    "clearHistory": "Clear"
   },
   "chessClock": {
     "title": "Chess Clock",
-    "subtitle": "Tap the active player panel to pass the turn and keep thinking time balanced.",
-    "statusRunning": "{{player}} is counting down",
+    "subtitle": "Tap your panel to end your turn and start your opponent's clock.",
+    "statusRunning": "{{player}} is ticking",
     "statusPaused": "Timer paused",
     "playerLabel": "Player {{index}}",
-    "playerHint": "Tap to end your turn and pass the clock.",
-    "activeChip": "Active",
+    "playerHint": "Tap to start opponent's clock",
+    "waitingHint": "Waiting for opponent",
+    "activeChip": "Running",
+    "moves": "{{count}} turns",
+    "matchTotalLabel": "Total Match Time",
+    "flipTop": "Flip top panel 180°",
     "pauseButton": "Pause",
     "resumeButton": "Resume",
     "switchButton": "Switch Turn",
@@ -632,13 +649,17 @@
   },
   "audio": {
     "title": "Audio Board",
-    "subtitle": "Click a card to play background audio with loop and volume controls",
+    "subtitle": "Background loop mode and instant overlapping SFX pads",
     "loading": "Loading audio files…",
     "empty": "No audio files available",
     "loop": "Loop",
     "volume": "Volume",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "modeBgm": "BGM",
+    "modeSfx": "SFX Pads",
+    "searchPlaceholder": "Search audio tracks…",
+    "stopAll": "Stop all ({{count}})"
   },
   "mahjong": {
     "title": "Riichi Mahjong Yaku Trainer",
