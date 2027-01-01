@@ -69,8 +69,9 @@ Legacy flat routes redirect via `LEGACY_REDIRECTS` in `src/config/siteStructure.
   python3 tests/mahjong/validate-ukeire.py > /tmp/ukeire-reference.json && node tests/mahjong/validate-ukeire.js
   ```
 
-### Damage Calculator (`/ws/damage`) & Card Maker (`/ws/card-maker`)
+### Damage Calculator (`/ws/damage`), Pack Simulator (`/ws/simulator`) & Card Maker (`/ws/card-maker`)
 - **Damage Calculator**: Pure-frontend engine in `src/utils/wsDamage/` (Monte Carlo `simulator.js` + MDP `dp.js:buildPolicySequence` + `stepSpecBuilder.js`). UI modules live in `src/components/damage/` (`stepHelpers.js`, `FieldControls.jsx`, `StepCard.jsx`, `GroupPanel.jsx`, `VariableDefPanel.jsx`, `ResultPanels.jsx`, `InteractiveSession.jsx`). Tests & fixtures live in `tests/wsDamage/` (`npm run test:damage`).
+- **Pack Simulator**: Auto-inferred JP/EN/CN booster specs, 6-tier rarity classifier, and official box cover catalog in `src/utils/wsSimulator/{rarityTiers,productSpecs,packEngine,soundFx,productCatalog.json}` (filters out Trial Decks, Power Up Sets & PR sets; supports Booster/Extra/Premium with slot-ordered packs and optional Advanced Override). Covers are crawled via `WSToolBoxBackend/scripts/maintenance/fetch_product_covers.py` (`ws-tcg.com`, `en.ws-tcg.com`, U-CLIMAX CN series icons). Uses a direct pack-count flow (numeric input + quick chips) with visual card-shop shelf (`ProductShelf`), real box cover art (`ProductBoxArt`), drag-to-tear foil pack (`PackTearStage`), landscape-aware Climax rendering (`HoloCard`), 3D card flip (`CardRevealStage`), and summary spotlight (`PullSummary`). Tests live in `tests/wsSimulator/` (`npm run test:simulator`).
 - **Card Maker**: Canvas renderer in `src/utils/wsCardMaker/{layout,renderer}.js`; live frame assets live in `public/assets/card-maker/`.
 
 ### Mobile / Capacitor

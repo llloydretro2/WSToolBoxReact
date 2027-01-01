@@ -15,10 +15,11 @@ npm run dev              # Dev server on :3000 (proxies /api and /audios → loc
 npm run build            # Production build → dist/
 npm run preview          # Preview dist/
 npm run lint             # ESLint (must pass with 0 errors)
-npm test                 # Run all suites (record + mahjong + wsDamage)
+npm test                 # Run all suites (record + mahjong + wsDamage + wsSimulator)
 npm run test:record      # tests/record/{test-recordDraft,test-recordCsv,test-recordStats}.js
 npm run test:mahjong     # Core + yaku + optional Python ukeire validation
 npm run test:damage      # tests/wsDamage/{test-engine,test-cross-validation}.js
+npm run test:simulator   # tests/wsSimulator/test-simulator.js
 ```
 
 Override backend in dev with `VITE_BACKEND_URL` in `.env.local` (production default: `https://api.cardtoolbox.org`).
@@ -46,13 +47,14 @@ WSToolBoxFrontend/
 │   ├── hooks/                # Shared hooks (e.g. useApiError, useCardSearch)
 │   ├── locales/              # zh.json & en.json (must stay key-symmetric)
 │   ├── data/pinnedMessage.md # Home pinned notice (loaded as raw markdown)
-│   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + cards/, damage/, home/, mahjong/, record/
+│   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + cards/, damage/, home/, mahjong/, record/, simulator/
 │   ├── pages/                # Route-level page components
-│   └── utils/                # api.js, record{Csv,Draft,MatrixPng,Stats}.js + mahjong/, wsCardMaker/, wsDamage/
+│   └── utils/                # api.js, record{Csv,Draft,MatrixPng,Stats}.js + mahjong/, wsCardMaker/, wsDamage/, wsSimulator/
 ├── tests/
 │   ├── mahjong/              # Shanten/agari/ukeire/yaku/yakuman/fu/scoring tests & Python cross-checks
 │   ├── record/               # recordDraft & recordCsv tests
-│   └── wsDamage/             # Engine tests, cross-validation runner, and fixtures/
+│   ├── wsDamage/             # Engine tests, cross-validation runner, and fixtures/
+│   └── wsSimulator/          # Rarity tiers, product specs & pack engine tests
 └── docs/
     ├── architecture.md       # Feature architecture & key engineering caveats
     └── ui-conventions.md     # Tailwind tokens, layout scale, Mahjong B&W rules
