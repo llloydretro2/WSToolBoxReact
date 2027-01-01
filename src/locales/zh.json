@@ -26,7 +26,8 @@
     "cnCardSearch": "CN卡片查询",
     "damage": "伤害计算",
     "damageDP": "动态最优",
-    "cardMaker": "卡片制作"
+    "cardMaker": "卡片制作",
+    "deckImage": "卡组截图"
   },
   "common": {
     "language": {
@@ -45,7 +46,9 @@
     "clickAvatarHint": "点击头像展开菜单",
     "login": "登录",
     "logout": "退出登录",
-    "loginPrompt": "请先登录后编辑卡组"
+    "loginPrompt": "请先登录后编辑卡组",
+    "themeToDark": "切换到深色模式",
+    "themeToLight": "切换到浅色模式"
   },
   "pages": {
     "home": {
@@ -1041,5 +1044,63 @@
       "changeSet": "更换系列"
     },
     "quickBoxPacks": "1 盒 ({{n}} 包)"
+  },
+  "deckImage": {
+    "title": "卡组截图生成",
+    "subtitle": "粘贴 WS 卡组代码，一键生成高清卡组海报，支持电脑下载与手机长按保存。",
+    "inputLabel": "卡组代码",
+    "langLabel": "卡片语言",
+    "placeholder": "每行一张卡号，支持：\nPRS/S138-040\n4x PRS/S138-040\nPRS/S138-040 x4",
+    "fillSample": "填入示例卡组",
+    "clear": "清空",
+    "parsedSummary": "{{total}} 张 · {{unique}} 种",
+    "invalidLines": "有 {{count}} 行未能识别，已自动跳过",
+    "generate": "生成卡组图",
+    "fetching": "正在查询卡片数据…",
+    "rendering": "正在合成高清图片 ({{loaded}}/{{total}})…",
+    "fetchFailed": "查询卡片数据失败，请稍后重试",
+    "exportFailed": "图片导出失败，请重试",
+    "copyFailed": "复制图片失败，当前浏览器可能不支持",
+    "missingCards": "有 {{count}} 个卡号未在数据库中找到（已使用占位图）：",
+    "optionsTitle": "海报样式设置",
+    "deckTitleLabel": "卡组标题",
+    "deckTitlePlaceholder": "留空则自动使用主系列名",
+    "subtitleLabel": "副标题 / 作者（可选）",
+    "subtitlePlaceholder": "例如：2026 地区赛 Top 4 · @Amon",
+    "themeLabel": "海报主题",
+    "themes": {
+      "obsidian": "黑曜",
+      "gallery": "画廊",
+      "prism": "霓彩"
+    },
+    "layoutLabel": "排布方式",
+    "layouts": {
+      "compact": "合并张数",
+      "spread": "全展开"
+    },
+    "columnsLabel": "每行列数",
+    "columnsAuto": "自动",
+    "sortLabel": "排序规则",
+    "sorts": {
+      "standard": "等级/颜色",
+      "input": "输入顺序"
+    },
+    "separateClimax": "独立横向高潮区",
+    "showCardNo": "显示卡号",
+    "savePng": "保存 PNG",
+    "saveJpg": "下载 JPG",
+    "share": "分享 / 存相册",
+    "copyImage": "复制图片",
+    "copied": "已复制",
+    "longPressHint": "手机端也可直接长按图片保存到相册",
+    "emptyTitle": "尚未生成卡组海报",
+    "emptyDesc": "在左侧粘贴 WS 卡号列表，或点击下方按钮载入示例卡组即可生成。",
+    "colors": {
+      "yellow": "黄",
+      "green": "绿",
+      "red": "红",
+      "blue": "蓝",
+      "purple": "紫"
+    }
   }
 }

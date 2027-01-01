@@ -29,7 +29,7 @@ function RecordCard({ record, t, onEdit, onDelete, compact = false, query = "" }
 
 	if (compact) {
 		return (
-			<div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-white/70 backdrop-blur-md hover:shadow-sm transition-shadow">
+			<div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md hover:shadow-sm transition-shadow">
 				<span className={`shrink-0 min-w-[2rem] text-center text-[10px] font-black text-white rounded px-1 py-0.5 ${resultBg}`}>
 					{resultLabel}
 				</span>
@@ -55,7 +55,7 @@ function RecordCard({ record, t, onEdit, onDelete, compact = false, query = "" }
 				<button
 					title={t("record.display.deleteTooltip")}
 					onClick={() => onDelete(record)}
-					className="shrink-0 text-[var(--text-muted)] hover:text-[var(--reset)] transition-colors">
+					className="shrink-0 text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors">
 					<Trash2 size={13} />
 				</button>
 			</div>
@@ -63,7 +63,7 @@ function RecordCard({ record, t, onEdit, onDelete, compact = false, query = "" }
 	}
 
 	return (
-		<div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-white/70 backdrop-blur-md transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+		<div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-[var(--surface)] backdrop-blur-md transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
 			{/* Result header */}
 			<div className={`px-4 py-3 flex items-center justify-between text-white ${
 				record.result === "win" ? "bg-[var(--success)]"
@@ -104,7 +104,7 @@ function RecordCard({ record, t, onEdit, onDelete, compact = false, query = "" }
 				<div className="mb-3">
 					<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-1">{t("record.display.myDeck")}</p>
 					<p className="text-sm font-medium text-[var(--text)] mb-1.5"><Highlight text={record.playerDeckName || t("record.display.unknownDeck")} query={query} /></p>
-					<span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[var(--text-muted)] text-[var(--text-muted)]">
+					<span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[var(--accent)] text-[var(--accent)]">
 						<Highlight text={record.playerSeries || t("record.display.unknownSeries")} query={query} />
 					</span>
 				</div>
@@ -139,7 +139,7 @@ function RecordCard({ record, t, onEdit, onDelete, compact = false, query = "" }
 				<button
 					title={t("record.display.deleteTooltip")}
 					onClick={() => onDelete(record)}
-					className="text-[var(--text-muted)] hover:text-[var(--reset)] transition-colors">
+					className="text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors">
 					<Trash2 size={15} />
 				</button>
 			</div>

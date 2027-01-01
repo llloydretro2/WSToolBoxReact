@@ -4,7 +4,9 @@ export const SITE_SECTIONS = [
 		label: "Weiss Schwarz",
 		labelKey: "pages.home.ws.name",
 		descKey: "pages.home.ws.desc",
-		accent: "#277d0e",
+		accent: "#287a10",
+		accentDark: "#6ee83e",
+		idolColor: "#5ce626",
 		homeImage: "/assets/home/ws.webp",
 		defaultPath: "/ws/cards",
 		nav: [
@@ -16,6 +18,7 @@ export const SITE_SECTIONS = [
 			{ type: "link", labelKey: "menu.shuffle", path: "/ws/shuffle" },
 			{ type: "link", labelKey: "menu.damage",    path: "/ws/damage" },
 			{ type: "link", labelKey: "menu.cardMaker", path: "/ws/card-maker" },
+			{ type: "link", labelKey: "menu.deckImage", path: "/ws/deck-image" },
 			{
 				type: "link",
 				labelKey: "menu.record",
@@ -29,6 +32,8 @@ export const SITE_SECTIONS = [
 		labelKey: "pages.home.mahjong.name",
 		descKey: "pages.home.mahjong.desc",
 		accent: "#be1e3e",
+		accentDark: "#f05371",
+		idolColor: "#be1e3e",
 		homeImage: "/assets/home/mahjong.webp",
 		defaultPath: "/mahjong/trainer",
 		nav: [
@@ -53,7 +58,9 @@ export const SITE_SECTIONS = [
 		key: "tools",
 		labelKey: "pages.home.tools.name",
 		descKey: "pages.home.tools.desc",
-		accent: "#27553f",
+		accent: "#0f8b90",
+		accentDark: "#50d0d0",
+		idolColor: "#50d0d0",
 		homeImage: "/assets/home/tools.webp",
 		defaultPath: "/tools/first-second",
 		nav: [

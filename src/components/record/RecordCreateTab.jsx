@@ -33,11 +33,11 @@ const RecordCreateTab = ({
 		<div className="relative">
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 				{/* My Info */}
-				<div className="border border-[var(--border)] border-t-[3px] border-t-[var(--text-muted)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
+				<div className="border border-[var(--border)] border-t-[3px] border-t-[var(--accent)] rounded-2xl p-5 bg-[var(--surface)] backdrop-blur-md">
 					<div className="flex items-center justify-between mb-4">
 						<div className="flex items-center gap-1.5">
-							<User size={14} className="shrink-0" style={{ color: "var(--text-muted)" }} />
-							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)]">
+							<User size={14} className="shrink-0 text-[var(--accent)]" />
+							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--accent)]">
 								{t("record.form.myInfo")}
 							</span>
 						</div>
@@ -73,11 +73,11 @@ const RecordCreateTab = ({
 				</div>
 
 				{/* Opponent Info */}
-				<div className="border border-[var(--border)] border-t-[3px] border-t-[var(--text-muted)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
+				<div className="border border-[var(--border)] border-t-[3px] border-t-[var(--accent)] rounded-2xl p-5 bg-[var(--surface)] backdrop-blur-md">
 					<div className="flex items-center justify-between mb-4">
 						<div className="flex items-center gap-1.5">
-							<User size={14} className="shrink-0" style={{ color: "var(--text-muted)" }} />
-							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)]">
+							<User size={14} className="shrink-0 text-[var(--accent)]" />
+							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--accent)]">
 								{t("record.form.opponentInfo")}
 							</span>
 						</div>
@@ -115,16 +115,16 @@ const RecordCreateTab = ({
 
 			{/* VS badge */}
 			<div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10
-				w-11 h-11 rounded-full bg-[var(--text)] text-[var(--background)]
+				w-11 h-11 rounded-full bg-[var(--accent)] text-[var(--accent-fg)]
 				flex items-center justify-center
 				font-black text-[0.7rem] tracking-widest select-none
-				shadow-[0_2px_10px_rgba(0,0,0,0.18)] border-2 border-white/60">
+				shadow-[0_2px_10px_rgba(0,0,0,0.22)] border-2 border-[var(--surface-solid)]">
 				VS
 			</div>
 		</div>
 
 		{/* ── Result selector ───────────────────────────── */}
-		<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
+		<div className="border border-[var(--border)] rounded-2xl p-5 bg-[var(--surface)] backdrop-blur-md">
 			<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] block mb-3">
 				{t("record.form.resultLabel")}
 			</span>
@@ -166,7 +166,7 @@ const RecordCreateTab = ({
 		</div>
 
 		{/* ── Goes first ────────────────────────────────── */}
-		<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md">
+		<div className="border border-[var(--border)] rounded-2xl p-5 bg-[var(--surface)] backdrop-blur-md">
 			<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] block mb-3">
 				{t("record.form.goesFirst.label")}
 			</span>
@@ -181,8 +181,8 @@ const RecordCreateTab = ({
 						onClick={() => onFieldChange("goesFirst", formState.goesFirst === value ? null : value)}
 						className={`flex-1 py-2 rounded-xl border-2 font-bold text-sm transition-all ${
 							formState.goesFirst === value
-								? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-								: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+								? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)]"
+								: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 						}`}>
 						{label}
 					</button>
@@ -191,7 +191,7 @@ const RecordCreateTab = ({
 		</div>
 
 		{/* ── Match details ─────────────────────────────── */}
-		<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md flex flex-col gap-4">
+		<div className="border border-[var(--border)] rounded-2xl p-5 bg-[var(--surface)] backdrop-blur-md flex flex-col gap-4">
 			{tags.length > 0 && (
 				<div className="flex flex-col gap-1.5">
 					<label className="text-[11px] font-bold text-[var(--text-secondary)]">{t("record.form.tagsLabel")}</label>
@@ -211,7 +211,7 @@ const RecordCreateTab = ({
 					rows={3}
 					value={formState.notes}
 					onChange={(e) => onFieldChange("notes", e.target.value)}
-					className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors resize-none"
+					className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors resize-none"
 				/>
 			</div>
 		</div>
@@ -220,7 +220,7 @@ const RecordCreateTab = ({
 		<div className="flex flex-col items-center gap-2">
 			<button
 				type="submit"
-				className="w-full py-2.5 rounded-xl bg-[var(--text-muted)] text-white font-bold text-sm hover:bg-[var(--text-secondary)] transition-colors">
+				className="w-full py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] font-bold text-sm hover:bg-[var(--accent-hover)] transition-colors">
 				{t("record.form.submitButton")}
 			</button>
 			<button

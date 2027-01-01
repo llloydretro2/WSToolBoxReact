@@ -636,8 +636,8 @@ const Record = () => {
 		<div className="max-w-5xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
 			{/* ── Toast ───────────────────────────────── */}
 			{toast && (
-				<div className={`fixed top-5 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2.5 rounded-xl shadow-lg text-sm font-bold text-white transition-all flex items-center gap-3 ${
-					toast.type === "error" ? "bg-[var(--error)]" : "bg-[var(--text-muted)]"
+				<div className={`fixed top-5 left-1/2 -translate-x-1/2 z-[var(--z-toast)] px-4 py-2.5 rounded-xl shadow-lg text-sm font-bold transition-all flex items-center gap-3 ${
+					toast.type === "error" ? "bg-[var(--danger)] text-white" : "bg-[var(--accent)] text-[var(--accent-fg)]"
 				}`}>
 					<span>{toast.message}</span>
 					{toast.action && (
@@ -656,7 +656,7 @@ const Record = () => {
 				</h1>
 			</div>
 
-			<div className="flex bg-[var(--card-background)] rounded-xl p-1 mb-6">
+			<div className="flex bg-[var(--surface-tint)] border border-[var(--border)] rounded-xl p-1 mb-6">
 				{[
 					{ index: 0, label: t("record.tabs.create") },
 					{ index: 1, label: t("record.tabs.query") },
@@ -670,8 +670,8 @@ const Record = () => {
 						}}
 						className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all duration-200
 							${tabValue === index
-								? "bg-white text-[var(--text-muted)] shadow-sm"
-								: "text-[var(--text-muted)] opacity-50 hover:opacity-80"
+								? "bg-[var(--surface-solid)] text-[var(--accent)] shadow-sm"
+								: "text-[var(--text-secondary)] hover:text-[var(--text)]"
 							}`}>
 						{label}
 					</button>

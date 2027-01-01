@@ -1,7 +1,9 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
+import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import { useLocale } from "../contexts/LocaleContext.jsx";
-import { Upload, Download, RefreshCw, X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { Upload, Download, RefreshCw, X, ZoomIn, ZoomOut, RotateCcw, ChevronDown, Check } from "lucide-react";
+import { PageShell, Panel, Button, SegmentedControl, SectionEyebrow } from "../components/ui";
 import { renderCard, ensureFonts } from "../utils/wsCardMaker/renderer.js";
 import { getCanvasSize } from "../utils/wsCardMaker/layout.js";
 
@@ -159,7 +161,7 @@ export default function CardMaker() {
   const hasSouls    = isCharacter;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
+    <PageShell size="lg">
 
       {/* Title */}
       <div className="mb-6">
@@ -177,46 +179,34 @@ export default function CardMaker() {
         <div className="flex flex-col gap-4">
 
           {/* Card type / Side / Color */}
-          <div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5">
-            <p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] mb-4">
+          <Panel variant="surface" padding="md">
+            <SectionEyebrow className="block mb-4">
               {t("cardMaker.sectionBasic")}
-            </p>
+            </SectionEyebrow>
             <div className="flex flex-col gap-4">
 
               {/* Type */}
               <div>
                 <label className="text-[11px] font-bold text-[var(--text-secondary)] mb-1 block">{t("cardMaker.labelType")}</label>
-                <div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-                  {TYPES.map((t, i) => (
-                    <button key={t} type="button"
-                      onClick={() => update("type", t)}
-                      className={`px-4 py-1.5 text-xs font-bold transition-colors
-                        ${i < TYPES.length - 1 ? "border-r border-[var(--border)]" : ""}
-                        ${card.type === t
-                          ? "bg-[var(--text)] text-[var(--background)]"
-                          : "text-[var(--text)] hover:bg-[var(--card-background)]"}`}>
-                      {TYPE_LABEL[t]}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  size="md"
+                  value={card.type}
+                  onChange={(v) => update("type", v)}
+                  options={TYPES.map((tp) => ({ value: tp, label: TYPE_LABEL[tp] }))}
+                  ariaLabel={t("cardMaker.labelType")}
+                />
               </div>
 
               {/* Side */}
               <div>
                 <label className="text-[11px] font-bold text-[var(--text-secondary)] mb-1 block">{t("cardMaker.labelSide")}</label>
-                <div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-                  {SIDES.map((s, i) => (
-                    <button key={s} type="button"
-                      onClick={() => update("side", s)}
-                      className={`px-4 py-1.5 text-xs font-bold transition-colors
-                        ${i < SIDES.length - 1 ? "border-r border-[var(--border)]" : ""}
-                        ${card.side === s
-                          ? "bg-[var(--text)] text-[var(--background)]"
-                          : "text-[var(--text)] hover:bg-[var(--card-background)]"}`}>
-                      {SIDE_LABEL[s]}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  size="md"
+                  value={card.side}
+                  onChange={(v) => update("side", v)}
+                  options={SIDES.map((s) => ({ value: s, label: SIDE_LABEL[s] }))}
+                  ariaLabel={t("cardMaker.labelSide")}
+                />
               </div>
 
               {/* Color */}
@@ -236,13 +226,13 @@ export default function CardMaker() {
                 </div>
               </div>
             </div>
-          </div>
+          </Panel>
 
           {/* Stats */}
-          <div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5">
-            <p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] mb-4">
+          <Panel variant="surface" padding="md">
+            <SectionEyebrow className="block mb-4">
               {t("cardMaker.sectionStats")}
-            </p>
+            </SectionEyebrow>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
 
               {hasStats && (
@@ -260,78 +250,57 @@ export default function CardMaker() {
               {hasSouls && (
                 <div>
                   <label className="text-[11px] font-bold text-[var(--text-secondary)] mb-1 block">{t("cardMaker.labelSouls")}</label>
-                  <div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-                    {SOULS.map((s, i) => (
-                      <button key={s} type="button"
-                        onClick={() => update("souls", s)}
-                        className={`w-9 py-1.5 text-xs font-bold transition-colors
-                          ${i < SOULS.length - 1 ? "border-r border-[var(--border)]" : ""}
-                          ${card.souls === s
-                            ? "bg-[var(--text)] text-[var(--background)]"
-                            : "text-[var(--text)] hover:bg-[var(--card-background)]"}`}>
-                        {s}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    size="md"
+                    value={card.souls}
+                    onChange={(v) => update("souls", v)}
+                    options={SOULS.map((s) => ({ value: s, label: String(s) }))}
+                    ariaLabel={t("cardMaker.labelSouls")}
+                  />
                 </div>
               )}
 
               {/* Trigger */}
               <div className="col-span-2 sm:col-span-1">
-                <label className="text-[11px] font-bold text-[var(--text-secondary)] mb-1 block">{t("cardMaker.labelTrigger")}</label>
-                <select
+                <SelectDropdown
+                  label={t("cardMaker.labelTrigger")}
                   value={card.trigger}
-                  onChange={e => update("trigger", e.target.value)}
-                  className="w-full border border-solid border-[var(--border)] rounded-lg px-2 py-1.5
-                             text-sm text-[var(--text)] bg-white focus:outline-none focus:border-[var(--text-muted)]
-                             transition-colors">
-                  {triggerOptions.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
+                  options={triggerOptions}
+                  onChange={(v) => update("trigger", v)}
+                />
               </div>
 
               {/* Trigger 2 — climax only */}
               {isClimax && (
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="text-[11px] font-bold text-[var(--text-secondary)] mb-1 block">{t("cardMaker.labelTrigger2")}</label>
-                  <select
+                  <SelectDropdown
+                    label={t("cardMaker.labelTrigger2")}
                     value={card.trigger2}
-                    onChange={e => update("trigger2", e.target.value)}
-                    className="w-full border border-solid border-[var(--border)] rounded-lg px-2 py-1.5
-                               text-sm text-[var(--text)] bg-white focus:outline-none focus:border-[var(--text-muted)]
-                               transition-colors">
-                    {triggerOptions.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
-                    ))}
-                  </select>
+                    options={triggerOptions}
+                    onChange={(v) => update("trigger2", v)}
+                  />
                 </div>
               )}
 
               {/* Backup (character/event only) */}
               {!isClimax && (
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="text-[11px] font-bold text-[var(--text-secondary)] mb-1 block">{t("cardMaker.labelBackup")}</label>
-                  <select
+                  <SelectDropdown
+                    label={t("cardMaker.labelBackup")}
                     value={card.backup}
-                    onChange={e => update("backup", e.target.value)}
-                    className="w-full border border-solid border-[var(--border)] rounded-lg px-2 py-1.5
-                               text-sm text-[var(--text)] bg-white focus:outline-none focus:border-[var(--text-muted)]
-                               transition-colors">
-                    {BACKUP_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
-                    ))}
-                  </select>
+                    options={BACKUP_OPTIONS}
+                    onChange={(v) => update("backup", v)}
+                  />
                 </div>
               )}
             </div>
-          </div>
+          </Panel>
 
           {/* Text fields */}
-          <div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5">
-            <p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] mb-4">
+          <Panel variant="surface" padding="md">
+            <SectionEyebrow className="block mb-4">
               {t("cardMaker.sectionText")}
-            </p>
+            </SectionEyebrow>
             <div className="flex flex-col gap-3">
 
               <TextField label={t("cardMaker.labelCardName")} value={card.name}
@@ -355,7 +324,7 @@ export default function CardMaker() {
                   placeholder={t("cardMaker.effectPlaceholder")}
                   className="w-full border border-solid border-[var(--border)] rounded-lg px-3 py-2
                              text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]
-                             bg-transparent focus:outline-none focus:border-[var(--text-muted)]
+                             bg-transparent focus:outline-none focus:border-[var(--accent)]
                              transition-colors resize-y"
                 />
               </div>
@@ -369,7 +338,7 @@ export default function CardMaker() {
                   placeholder={t("cardMaker.flavorPlaceholder")}
                   className="w-full border border-solid border-[var(--border)] rounded-lg px-3 py-2
                              text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]
-                             bg-transparent focus:outline-none focus:border-[var(--text-muted)]
+                             bg-transparent focus:outline-none focus:border-[var(--accent)]
                              transition-colors resize-y"
                 />
               </div>
@@ -381,13 +350,13 @@ export default function CardMaker() {
                   onChange={v => update("artist", v)} placeholder={t("cardMaker.artistPlaceholder")} />
               </div>
             </div>
-          </div>
+          </Panel>
 
           {/* Art upload */}
-          <div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5">
-            <p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] mb-3">
+          <Panel variant="surface" padding="md">
+            <SectionEyebrow className="block mb-3">
               {t("cardMaker.sectionArt")}
-            </p>
+            </SectionEyebrow>
             <input ref={fileRef} type="file" accept="image/*" className="hidden"
               onChange={e => handleArtFile(e.target.files[0])} />
 
@@ -408,21 +377,21 @@ export default function CardMaker() {
                 onClick={() => fileRef.current.click()}
                 className="border-2 border-dashed border-[var(--border)] rounded-xl p-8
                            flex flex-col items-center gap-2 cursor-pointer
-                           hover:border-[var(--text-muted)] hover:bg-[var(--card-background)]
+                           hover:border-[var(--border-strong)] hover:bg-[var(--surface-tint)]
                            transition-colors">
                 <Upload size={20} className="text-[var(--text-muted)]" />
                 <p className="text-sm text-[var(--text-secondary)]">{t("cardMaker.artHint")}</p>
                 <p className="text-[11px] text-[var(--text-muted)]">{t("cardMaker.artFormats")}</p>
               </div>
             )}
-          </div>
+          </Panel>
         </div>
 
         {/* ── Right: Preview ───────────────────────────────────────────────── */}
         <div className="lg:sticky lg:top-24 flex flex-col gap-3 items-center">
 
           {/* Canvas preview */}
-          <div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-white/70 backdrop-blur-md p-3">
+          <Panel variant="surface" padding="sm">
             <div className="relative" style={{ width: 224, height: Math.round(224 * cardH / cardW) }}>
               <canvas
                 ref={canvasRef}
@@ -432,28 +401,25 @@ export default function CardMaker() {
               />
               {rendering && (
                 <div className="absolute inset-0 flex items-center justify-center
-                                bg-white/40 backdrop-blur-sm rounded-xl">
-                  <RefreshCw size={20} className="animate-spin text-[var(--text-muted)]" />
+                                bg-[var(--surface)] backdrop-blur-sm rounded-xl">
+                  <RefreshCw size={20} className="animate-spin text-[var(--accent)]" />
                 </div>
               )}
             </div>
-          </div>
+          </Panel>
 
           {/* Export */}
-          <button onClick={handleExport}
-            className="flex items-center gap-2 text-sm font-bold px-5 py-2.5 rounded-xl
-                       bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)]
-                       transition-colors shadow-sm w-full justify-center">
+          <Button variant="primary" size="md" onClick={handleExport} className="w-full shadow-sm">
             <Download size={16} />
             {t("cardMaker.exportPng")}
-          </button>
+          </Button>
 
           <p className="text-[10px] text-[var(--text-muted)] text-center">
             {t("cardMaker.exportRes").replace("{{w}}", String(cardW)).replace("{{h}}", String(cardH))}
           </p>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }
 
@@ -597,18 +563,18 @@ function ArtEditor({ artURL, transform, onTransformChange, onClear, onReplace, c
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => zoom(0.15)}
           className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)]
-                     hover:bg-[var(--card-background)] hover:text-[var(--text)] transition-colors">
+                     hover:bg-[var(--surface-tint)] hover:text-[var(--text)] transition-colors">
           <ZoomIn size={14} />
         </button>
         <button type="button" onClick={() => zoom(-0.15)}
           className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)]
-                     hover:bg-[var(--card-background)] hover:text-[var(--text)] transition-colors">
+                     hover:bg-[var(--surface-tint)] hover:text-[var(--text)] transition-colors">
           <ZoomOut size={14} />
         </button>
         <button type="button"
           onClick={() => onTransformChange({ scale: 1, offsetX: 0, offsetY: 0 })}
           className="p-1.5 rounded-lg border border-[var(--border)] text-[var(--text-muted)]
-                     hover:bg-[var(--card-background)] hover:text-[var(--text)] transition-colors">
+                     hover:bg-[var(--surface-tint)] hover:text-[var(--text)] transition-colors">
           <RotateCcw size={14} />
         </button>
         <span className="text-[11px] text-[var(--text-muted)] ml-1">{Math.round(scale * 100)}%</span>
@@ -618,13 +584,120 @@ function ArtEditor({ artURL, transform, onTransformChange, onClear, onReplace, c
           {t("cardMaker.artReplace")}
         </button>
         <button type="button" onClick={onClear}
-          className="p-1 text-[var(--text-muted)] hover:text-red-500 transition-colors">
+          className="p-1 text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors">
           <X size={14} />
         </button>
       </div>
     </div>
   );
 }
+
+function SelectDropdown({ label, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState(null);
+  const triggerRef = useRef(null);
+  const panelRef = useRef(null);
+
+  const selectedLabel = options.find((opt) => opt.value === value)?.label ?? value;
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const place = () => {
+      const el = triggerRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setPos({ top: r.bottom + 4, left: r.left, width: r.width });
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (e) => {
+      if (triggerRef.current?.contains(e.target)) return;
+      if (panelRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div>
+      <label className="text-[11px] font-bold text-[var(--text-secondary)] mb-1 block">{label}</label>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="w-full flex items-center justify-between gap-2 border border-solid border-[var(--border)] rounded-lg px-2.5 py-1.5
+                   text-sm text-[var(--text)] bg-[var(--surface-solid)] hover:border-[var(--border-strong)]
+                   focus:outline-none focus:border-[var(--accent)] transition-colors text-left">
+        <span className="truncate">{selectedLabel}</span>
+        <ChevronDown size={14} className={`shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && pos && createPortal(
+        <div
+          ref={panelRef}
+          role="listbox"
+          style={{
+            position: "fixed",
+            top: pos.top,
+            left: pos.left,
+            minWidth: pos.width,
+            background: "var(--dropdown-bg)",
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
+          }}
+          className="z-[var(--z-dropdown)] max-h-60 overflow-auto border border-[var(--border)] rounded-xl shadow-xl p-1 flex flex-col gap-0.5">
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => { onChange(opt.value); setOpen(false); }}
+                className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-sm text-left transition-colors ${
+                  active
+                    ? "bg-[var(--accent)] text-[var(--accent-fg)] font-bold"
+                    : "text-[var(--text)] hover:bg-[var(--surface-tint)]"
+                }`}>
+                <span className="truncate">{opt.label}</span>
+                {active && <Check size={13} className="shrink-0" />}
+              </button>
+            );
+          })}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
+SelectDropdown.propTypes = {
+  label: PropTypes.string.isRequired,
+  value: PropTypes.string.isRequired,
+  options: PropTypes.arrayOf(
+    PropTypes.shape({ value: PropTypes.string.isRequired, label: PropTypes.string.isRequired })
+  ).isRequired,
+  onChange: PropTypes.func.isRequired,
+};
 
 function NumberField({ label, value, min, max, step = 1, onChange, wide }) {
   return (
@@ -642,7 +715,7 @@ function NumberField({ label, value, min, max, step = 1, onChange, wide }) {
         }}
         className="w-full border border-solid border-[var(--border)] rounded-lg px-3 py-1.5
                    text-sm text-[var(--text)] bg-transparent focus:outline-none
-                   focus:border-[var(--text-muted)] transition-colors text-center"
+                   focus:border-[var(--accent)] transition-colors text-center"
       />
     </div>
   );
@@ -659,7 +732,7 @@ function TextField({ label, value, onChange, placeholder }) {
         placeholder={placeholder}
         className="w-full border border-solid border-[var(--border)] rounded-lg px-3 py-1.5
                    text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]
-                   bg-transparent focus:outline-none focus:border-[var(--text-muted)]
+                   bg-transparent focus:outline-none focus:border-[var(--accent)]
                    transition-colors"
       />
     </div>

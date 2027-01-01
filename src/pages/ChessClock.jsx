@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useLocale } from "../contexts/LocaleContext";
+import { Button, Modal } from "../components/ui";
 
 const formatTime = (seconds) => {
 	const m = Math.floor(seconds / 60);
@@ -75,20 +76,20 @@ export default function ChessClockV2() {
 				type="button"
 				onClick={() => tap(id)}
 				className={`flex-1 flex flex-col items-center justify-center gap-3 rounded-2xl
-				            border transition-all duration-200 select-none cursor-pointer relative
+				            border backdrop-blur-md transition-all duration-200 select-none cursor-pointer relative
 				            ${isActive
-				              ? "border-[var(--primary)] bg-[var(--primary-light,rgba(166,206,182,0.18))]"
-				              : "border-[var(--border)] bg-white/60 hover:bg-white/90"
+				              ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-sm"
+				              : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-elevated)]"
 				            }`}
 				style={{ minHeight: "36vh" }}
 			>
 				{/* Active indicator bar */}
 				{isActive && (
-					<div className="absolute left-0 top-6 bottom-6 w-1 rounded-full bg-[var(--primary)]" />
+					<div className="absolute left-0 top-6 bottom-6 w-1 rounded-full bg-[var(--accent)]" />
 				)}
 
 				<span className={`text-xs font-black tracking-widest uppercase ${
-					isActive ? "text-[var(--text-muted)]" : "text-[var(--text-muted)]"
+					isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
 				}`}>
 					{t("chessClock.playerLabel", { index: id })}
 				</span>
@@ -100,8 +101,8 @@ export default function ChessClockV2() {
 				</span>
 
 				{isActive ? (
-					<span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--text-muted)]">
-						<span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
+					<span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--accent)]">
+						<span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
 						计时中
 					</span>
 				) : (
@@ -133,62 +134,42 @@ export default function ChessClockV2() {
 					{t("chessClock.totalTime", { time: total })}
 				</span>
 				<div className="flex-1" />
-				<button
-					onClick={togglePause}
-					className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-						isRunning
-							? "bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)]"
-							: "bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)]"
-					}`}>
+				<Button variant="primary" size="sm" onClick={togglePause}>
 					{isRunning ? <Pause size={13} /> : <Play size={13} />}
 					{isRunning ? t("chessClock.pauseButton") : t("chessClock.resumeButton")}
-				</button>
-				<button
-					onClick={() => setShowReset(true)}
-					className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold
-					           border border-[var(--border)] text-[var(--text-secondary)]
-					           hover:bg-[var(--card-background)] transition-colors">
+				</Button>
+				<Button variant="secondary" size="sm" onClick={() => setShowReset(true)}>
 					<RotateCcw size={13} />
 					{t("chessClock.resetButton")}
-				</button>
+				</Button>
 			</div>
 
 			{/* Player 2 */}
 			<PlayerPanel id={2} />
 
 			{/* Reset confirmation modal */}
-			{showReset && (
-				<div
-					className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/30 backdrop-blur-sm"
-					onClick={() => setShowReset(false)}>
-					<div
-						className="bg-white rounded-2xl shadow-xl p-6 w-80 mx-4 flex flex-col gap-4"
-						onClick={(e) => e.stopPropagation()}>
-						<div>
-							<p className="text-base font-bold text-[var(--text)] mb-1">
-								{t("chessClock.dialogTitle")}
-							</p>
-							<p className="text-sm text-[var(--text-secondary)]">
-								{t("chessClock.dialogBody")}
-							</p>
-						</div>
-						<div className="flex gap-2 justify-end">
-							<button
-								onClick={() => setShowReset(false)}
-								className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)]
-								           hover:text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
-								{t("chessClock.dialogCancel")}
-							</button>
-							<button
-								onClick={confirmReset}
-								className="px-4 py-2 rounded-lg text-sm font-bold bg-[var(--reset)] text-white
-								           hover:bg-[var(--reset-hover)] transition-colors">
-								{t("chessClock.dialogConfirm")}
-							</button>
-						</div>
-					</div>
+			<Modal
+				open={showReset}
+				onClose={() => setShowReset(false)}
+				size="sm"
+				panelClassName="p-6 flex flex-col gap-4">
+				<div>
+					<p className="text-base font-bold text-[var(--text)] mb-1">
+						{t("chessClock.dialogTitle")}
+					</p>
+					<p className="text-sm text-[var(--text-secondary)]">
+						{t("chessClock.dialogBody")}
+					</p>
 				</div>
-			)}
+				<div className="flex gap-2 justify-end">
+					<Button variant="ghost" size="sm" onClick={() => setShowReset(false)}>
+						{t("chessClock.dialogCancel")}
+					</Button>
+					<Button variant="danger" size="sm" onClick={confirmReset}>
+						{t("chessClock.dialogConfirm")}
+					</Button>
+				</div>
+			</Modal>
 		</div>
 	);
 }

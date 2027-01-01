@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useLocale } from "../contexts/LocaleContext";
+import { Button } from "../components/ui";
 import firstCard from "../assets/ims_s.webp";
 import secondCard from "../assets/ims_k.webp";
 import cardback from "../assets/ws_cardback.webp";
@@ -89,7 +90,7 @@ function FirstSecondV2() {
 				{flipped && result && (
 					<span
 						className={`text-3xl font-black tracking-widest transition-opacity duration-300 ${
-							isFirst ? "text-[#e05c5c]" : "text-[#5b84d6]"
+							isFirst ? "text-[var(--danger-strong)]" : "text-[#4b8df8]"
 						}`}
 					>
 						{t(`pages.firstSecond.${result}`)}
@@ -99,21 +100,14 @@ function FirstSecondV2() {
 
 			{/* Action button */}
 			{!flipped ? (
-				<button
-					onClick={decide}
-					className="w-full py-3 bg-[var(--text-muted)] text-white text-sm font-bold rounded-xl
-					           hover:bg-[var(--text-secondary)] transition-colors">
+				<Button variant="primary" size="lg" onClick={decide} className="w-full">
 					{t("pages.firstSecond.button")}
-				</button>
+				</Button>
 			) : (
-				<button
-					onClick={reset}
-					className="w-full py-2.5 flex items-center justify-center gap-2 border border-[var(--border)]
-					           text-[var(--text)] text-sm font-bold rounded-xl
-					           hover:bg-[var(--card-background)] transition-colors">
+				<Button variant="secondary" size="md" onClick={reset} className="w-full">
 					<RotateCcw size={14} />
 					{t("pages.firstSecond.again")}
-				</button>
+				</Button>
 			)}
 		</div>
 	);

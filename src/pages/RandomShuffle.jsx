@@ -86,8 +86,8 @@ function PileStack({
 							initial={{ scale: 0.9, opacity: 0 }}
 							animate={{ scale: 1, opacity: 1 }}
 							transition={{ duration: 0.25 }}
-							className="w-full h-full box-border rounded-lg border-2 border-dashed border-[var(--border)] bg-[var(--card-background)] flex flex-col items-center justify-center gap-1.5 text-[var(--text-muted)]">
-							<span className="w-8 h-8 rounded-full bg-white/80 border border-[var(--border)] flex items-center justify-center">
+							className="w-full h-full box-border rounded-lg border-2 border-dashed border-[var(--border)] bg-[var(--surface-tint)] flex flex-col items-center justify-center gap-1.5 text-[var(--text-muted)]">
+							<span className="w-8 h-8 rounded-full bg-[var(--surface-solid)] border border-[var(--border)] flex items-center justify-center">
 								<Check size={16} />
 							</span>
 							<span className="text-[10px] font-bold uppercase tracking-wider">
@@ -180,7 +180,7 @@ function PileStack({
 					style={{
 						background: isEmpty
 							? "transparent"
-							: "linear-gradient(90deg, var(--text-muted), var(--primary-dark))",
+							: "linear-gradient(90deg, var(--accent), var(--idol))",
 					}}
 				/>
 			</div>
@@ -297,7 +297,7 @@ export default function RandomShuffle() {
 					type="button"
 					onClick={() => setMuted((m) => !m)}
 					title={muted ? t("simulator.soundOff") : t("simulator.soundOn")}
-					className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-white/75 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors">
+					className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors">
 					{muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
 				</button>
 			</div>
@@ -307,7 +307,7 @@ export default function RandomShuffle() {
 				<button
 					type="button"
 					onClick={handleGenerate}
-					className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold shadow-sm hover:bg-[var(--text-secondary)] active:scale-95 transition-all">
+					className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold shadow-sm hover:bg-[var(--accent-hover)] active:scale-95 transition-all">
 					<motion.span
 						animate={{ rotate: spinCount * 180 }}
 						transition={{ type: "spring", stiffness: 200, damping: 16 }}
@@ -323,7 +323,7 @@ export default function RandomShuffle() {
 							type="button"
 							disabled={allDealt}
 							onClick={handleDecreaseAll}
-							className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-white/80 text-[var(--text)] text-sm font-bold hover:bg-[var(--card-background)] active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+							className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md text-[var(--text)] text-sm font-bold hover:bg-[var(--surface-tint)] active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
 							<Minus size={14} />
 							{t("shuffle.decreaseButton")}
 						</button>
@@ -332,7 +332,7 @@ export default function RandomShuffle() {
 							<button
 								type="button"
 								onClick={handleUndo}
-								className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-white/80 text-[var(--text-secondary)] text-sm font-bold hover:text-[var(--text)] hover:bg-[var(--card-background)] active:scale-95 transition-all">
+								className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md text-[var(--text-secondary)] text-sm font-bold hover:text-[var(--text)] hover:bg-[var(--surface-tint)] active:scale-95 transition-all">
 								<Undo2 size={14} />
 								{t("shuffle.undoButton")}
 							</button>
@@ -343,7 +343,7 @@ export default function RandomShuffle() {
 				<button
 					type="button"
 					onClick={handleReset}
-					className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-white/60 text-[var(--text-secondary)] text-sm font-bold hover:text-[var(--text)] hover:bg-[var(--card-background)] transition-colors ml-auto">
+					className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md text-[var(--text-secondary)] text-sm font-bold hover:text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors ml-auto">
 					<RotateCcw size={14} />
 					{t("shuffle.clearButton")}
 				</button>
@@ -351,16 +351,16 @@ export default function RandomShuffle() {
 
 			{/* Playmat Area */}
 			{deck.length > 0 ? (
-				<div className="border border-[var(--border)] rounded-2xl overflow-visible bg-white/75 backdrop-blur-md shadow-sm">
+				<div className="border border-[var(--border)] rounded-2xl overflow-visible bg-[var(--surface)] backdrop-blur-md shadow-sm">
 					{/* Playmat Stats & Progress Bar */}
-					<div className="px-5 py-3.5 rounded-t-2xl border-b border-[var(--border)] bg-[var(--card-background)]">
+					<div className="px-5 py-3.5 rounded-t-2xl border-b border-[var(--border)] bg-[var(--surface-tint)]">
 						<div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
 							<div className="flex items-center gap-2.5">
 								<span className="text-[11px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
 									{t("shuffle.generationRound", { count: generatedCount })}
 								</span>
 								{allDealt && (
-									<span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--text)] text-[var(--background)]">
+									<span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--accent)] text-[var(--accent-fg)]">
 										<Check size={11} />
 										{t("shuffle.allDealt")}
 									</span>
@@ -390,14 +390,14 @@ export default function RandomShuffle() {
 							</div>
 						</div>
 
-						<div className="w-full h-2 rounded-full bg-white/80 overflow-hidden border border-[var(--border)] box-border">
+						<div className="w-full h-2 rounded-full bg-[var(--surface-solid)] overflow-hidden border border-[var(--border)] box-border">
 							<motion.div
 								animate={{ width: `${progressPct}%` }}
 								transition={{ duration: 0.35, ease: "easeOut" }}
 								className="h-full rounded-full"
 								style={{
 									background:
-										"linear-gradient(90deg, var(--primary-dark), var(--text-muted))",
+										"linear-gradient(90deg, var(--accent), var(--idol))",
 								}}
 							/>
 						</div>
@@ -433,7 +433,7 @@ export default function RandomShuffle() {
 				<button
 					type="button"
 					onClick={handleGenerate}
-					className="group w-full border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md py-14 sm:py-16 px-4 flex flex-col items-center gap-6 hover:border-[var(--text-muted)] hover:shadow-md transition-all cursor-pointer">
+					className="group w-full border border-[var(--border)] rounded-2xl bg-[var(--surface)] backdrop-blur-md py-14 sm:py-16 px-4 flex flex-col items-center gap-6 hover:border-[var(--border-strong)] hover:shadow-md transition-all cursor-pointer">
 					<div className="relative w-40 h-44 flex items-center justify-center">
 						<motion.div
 							animate={{ y: [0, -4, 0] }}

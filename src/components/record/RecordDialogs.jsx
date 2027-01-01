@@ -41,7 +41,7 @@ export const ExportDialog = ({
 			<RecordDialog
 				open
 				onClose={onClose}
-				panelClassName="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4 flex flex-col gap-4">
+				panelClassName="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4 flex flex-col gap-4">
 				<p className="text-base font-bold text-[var(--text)]">{t("record.export.title")}</p>
 				<div className="flex flex-col gap-1.5">
 					{modules.map((m) => (
@@ -54,7 +54,7 @@ export const ExportDialog = ({
 										? [...selected, m.id]
 										: selected.filter((id) => id !== m.id)
 								)}
-								className="w-4 h-4 accent-[var(--text-muted)]"
+								className="w-4 h-4 accent-[var(--accent)]"
 							/>
 							<span className="text-sm text-[var(--text)]">{m.label}</span>
 						</label>
@@ -63,13 +63,13 @@ export const ExportDialog = ({
 				<div className="flex gap-2 pt-1">
 					<button
 						onClick={onClose}
-						className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
+						className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors">
 						{t("record.export.cancel")}
 					</button>
 					<button
 						onClick={() => onStepChange("preview")}
 						disabled={selected.length === 0}
-						className="flex-1 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+						className="flex-1 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
 						{t("record.export.preview")}
 					</button>
 				</div>
@@ -153,7 +153,7 @@ export const EditRecordDialog = ({
 	<RecordDialog
 		open
 		onClose={onClose}
-		panelClassName="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4 flex flex-col gap-4 max-h-[90dvh] overflow-y-auto">
+		panelClassName="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl shadow-xl p-6 w-full max-w-md mx-4 flex flex-col gap-4 max-h-[90dvh] overflow-y-auto">
 		<p className="text-base font-bold text-[var(--text)]">{t("record.edit.title")}</p>
 
 		{/* Result */}
@@ -201,8 +201,8 @@ export const EditRecordDialog = ({
 						onClick={() => onChangeFormState((s) => ({ ...s, goesFirst: value }))}
 						className={`flex-1 py-2 rounded-xl border-2 font-bold text-sm transition-all ${
 							formState.goesFirst === value
-								? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-								: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+								? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)]"
+								: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 						}`}>
 						{label}
 					</button>
@@ -271,20 +271,20 @@ export const EditRecordDialog = ({
 				rows={2}
 				value={formState.notes || ""}
 				onChange={(e) => onChangeFormState((s) => ({ ...s, notes: e.target.value }))}
-				className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] focus:outline-none focus:border-[var(--text-muted)] transition-colors resize-none"
+				className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] focus:outline-none focus:border-[var(--accent)] transition-colors resize-none"
 			/>
 		</div>
 
 		<div className="flex gap-2">
 			<button
 				onClick={onClose}
-				className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
+				className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors">
 				{t("record.edit.cancel")}
 			</button>
 			<button
 				onClick={onSave}
 				disabled={!formState.result}
-				className="flex-1 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+				className="flex-1 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
 				{t("record.edit.confirm")}
 			</button>
 		</div>
@@ -321,7 +321,7 @@ export const RenameDialog = ({ dialogState, onChangeDialogState, onClose, onConf
 	<RecordDialog
 		open
 		onClose={onClose}
-		panelClassName="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4 flex flex-col gap-4">
+		panelClassName="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4 flex flex-col gap-4">
 		<div>
 			<p className="text-base font-bold text-[var(--text)] mb-1">{t("record.rename.title")}</p>
 			<p className="text-xs text-[var(--text-muted)]">{t("record.rename.subtitle")}</p>
@@ -341,8 +341,8 @@ export const RenameDialog = ({ dialogState, onChangeDialogState, onClose, onConf
 							onClick={() => onChangeDialogState({ field: value })}
 							className={`px-3 py-2 rounded-lg text-[11px] font-bold transition-colors text-left ${
 								dialogState.field === value
-									? "bg-[var(--text-muted)] text-white"
-									: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+									? "bg-[var(--accent)] text-[var(--accent-fg)]"
+									: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 							}`}>
 							{label}
 						</button>
@@ -355,7 +355,7 @@ export const RenameDialog = ({ dialogState, onChangeDialogState, onClose, onConf
 					value={dialogState.oldValue}
 					onChange={(e) => onChangeDialogState({ oldValue: e.target.value })}
 					placeholder={t("record.rename.oldPlaceholder")}
-					className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
+					className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
 				/>
 			</div>
 			<div className="flex flex-col gap-1.5">
@@ -364,20 +364,20 @@ export const RenameDialog = ({ dialogState, onChangeDialogState, onClose, onConf
 					value={dialogState.newValue}
 					onChange={(e) => onChangeDialogState({ newValue: e.target.value })}
 					placeholder={t("record.rename.newPlaceholder")}
-					className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
+					className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
 				/>
 			</div>
 		</div>
 		<div className="flex gap-2">
 			<button
 				onClick={onClose}
-				className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
+				className="flex-1 py-2 rounded-xl border border-[var(--border)] text-sm font-bold text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors">
 				{t("record.rename.cancel")}
 			</button>
 			<button
 				onClick={onConfirm}
 				disabled={!dialogState.oldValue.trim() || !dialogState.newValue.trim()}
-				className="flex-1 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+				className="flex-1 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
 				{t("record.rename.confirm")}
 			</button>
 		</div>
@@ -400,13 +400,13 @@ export const DeleteRecordDialog = ({ record, onClose, onConfirm, t }) => (
 	<RecordDialog
 		open
 		onClose={onClose}
-		panelClassName="bg-white rounded-2xl shadow-xl p-6 w-80 mx-4 flex flex-col gap-4">
+		panelClassName="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl shadow-xl p-6 w-80 mx-4 flex flex-col gap-4">
 		<div>
 			<p className="text-base font-bold text-[var(--text)] mb-1">{t("record.deleteDialog.title")}</p>
 			<p className="text-sm text-[var(--text-secondary)]">{t("record.deleteDialog.content")}</p>
 			{/* 对话框会盖住卡片，不写清楚删的是哪条，用户没法核对 */}
 			{record && (
-				<p className="mt-2 px-3 py-2 rounded-lg bg-[var(--card-background)] text-xs text-[var(--text)] break-all">
+				<p className="mt-2 px-3 py-2 rounded-lg bg-[var(--surface-tint)] text-xs text-[var(--text)] break-all">
 					{t("record.deleteDialog.summary", {
 						player:   record.playerDeckName   || t("record.display.unknownDeck"),
 						opponent: record.opponentDeckName || t("record.display.unknownDeck"),
@@ -420,12 +420,12 @@ export const DeleteRecordDialog = ({ record, onClose, onConfirm, t }) => (
 		<div className="flex gap-2 justify-end">
 			<button
 				onClick={onClose}
-				className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
+				className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors">
 				{t("record.deleteDialog.cancel")}
 			</button>
 			<button
 				onClick={onConfirm}
-				className="px-4 py-2 rounded-lg text-sm font-bold bg-[var(--reset)] text-white hover:bg-[var(--reset-hover)] transition-colors">
+				className="px-4 py-2 rounded-lg text-sm font-bold bg-[var(--danger)] text-white hover:opacity-90 transition-opacity">
 				{t("record.deleteDialog.confirm")}
 			</button>
 		</div>
@@ -447,7 +447,7 @@ export const ResetDialog = ({ onClose, onConfirm, t }) => (
 	<RecordDialog
 		open
 		onClose={onClose}
-		panelClassName="bg-white rounded-2xl shadow-xl p-6 w-80 mx-4 flex flex-col gap-4">
+		panelClassName="bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl shadow-xl p-6 w-80 mx-4 flex flex-col gap-4">
 		<div>
 			<p className="text-base font-bold text-[var(--text)] mb-1">
 				{t("record.resetDialog.title")}
@@ -459,12 +459,12 @@ export const ResetDialog = ({ onClose, onConfirm, t }) => (
 		<div className="flex gap-2 justify-end">
 			<button
 				onClick={onClose}
-				className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
+				className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors">
 				{t("record.resetDialog.cancel")}
 			</button>
 			<button
 				onClick={onConfirm}
-				className="px-4 py-2 rounded-lg text-sm font-bold bg-[var(--reset)] text-white hover:bg-[var(--reset-hover)] transition-colors">
+				className="px-4 py-2 rounded-lg text-sm font-bold bg-[var(--danger)] text-white hover:opacity-90 transition-opacity">
 				{t("record.resetDialog.confirm")}
 			</button>
 		</div>

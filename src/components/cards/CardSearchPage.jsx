@@ -73,10 +73,10 @@ export default function CardSearchPage({
 
 	const labelClass = (active) =>
 		`text-[10px] font-black tracking-widest uppercase mb-1 flex items-center gap-1.5 transition-colors ${
-			active ? "text-[var(--text-muted)]" : "text-[var(--text-secondary)]"
+			active ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"
 		}`;
 	const dotClass = (active) =>
-		`w-1.5 h-1.5 rounded-full bg-[var(--text-muted)] shrink-0 ${!active ? "invisible" : ""}`;
+		`w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0 ${!active ? "invisible" : ""}`;
 
 	return (
 		<div className="max-w-5xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
@@ -89,17 +89,17 @@ export default function CardSearchPage({
 			</div>
 
 			{/* ── Filter panel ────────────────────────────────────────────── */}
-			<div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-white/70 backdrop-blur-md mb-5">
+			<div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-[var(--surface)] backdrop-blur-md mb-5">
 				<button
 					onClick={() => setFiltersOpen((o) => !o)}
 					className="w-full px-5 py-3.5 flex items-center justify-between text-left">
 					<div className="flex items-center gap-2">
-						<SlidersHorizontal size={14} className="text-[var(--text-muted)]" />
+						<SlidersHorizontal size={14} className="text-[var(--accent)]" />
 						<span className="text-[11px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
 							{t("enCardList.filters")}
 						</span>
 						{activeCount > 0 && (
-							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--text-muted)] text-white">
+							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
 								{activeCount}
 							</span>
 						)}
@@ -126,7 +126,7 @@ export default function CardSearchPage({
 										onChange={(e) => setDraft((p) => ({ ...p, search: e.target.value }))}
 										onKeyDown={(e) => e.key === "Enter" && handleSearch()}
 										placeholder={t("enCardList.searchPlaceholder")}
-										className="w-full bg-transparent border border-[var(--border)] rounded-lg pl-8 pr-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
+										className="w-full bg-transparent border border-[var(--border)] rounded-lg pl-8 pr-3 py-2 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
 									/>
 								</div>
 							</div>
@@ -223,8 +223,8 @@ export default function CardSearchPage({
 												onClick={() => setDraft((p) => ({ ...p, card_type: p.card_type === type ? "" : type }))}
 												className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-all ${
 													draft.card_type === type
-														? "bg-[var(--text-muted)] text-white border-[var(--text-muted)]"
-														: "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text)]"
+														? "bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]"
+														: "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
 												}`}>
 												{t(`${cardTypeLocalePrefix}.${type}`) || type}
 											</button>
@@ -240,8 +240,8 @@ export default function CardSearchPage({
 										onClick={() => setDraftSoul((s) => !s)}
 										className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-all ${
 											draftSoul
-												? "bg-[var(--text-muted)] text-white border-[var(--text-muted)]"
-												: "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text)]"
+												? "bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]"
+												: "border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
 										}`}>
 										{t("enCardList.hasSoul")}
 									</button>
@@ -259,10 +259,10 @@ export default function CardSearchPage({
 												onClick={() => setDraft((p) => ({ ...p, color: p.color === value ? "" : value }))}
 												className={`w-7 h-7 rounded-full border-2 border-solid border-[var(--border)] flex items-center justify-center transition-all ${
 													draft.color === value
-														? `${dot} scale-110 shadow-sm`
-														: "bg-white opacity-60 hover:opacity-90 hover:scale-105"
+														? `${dot} scale-110 shadow-sm text-black`
+														: "bg-[var(--surface-solid)] text-[var(--text)] opacity-70 hover:opacity-100 hover:scale-105"
 												}`}>
-												<span className="text-[9px] font-black text-black">
+												<span className="text-[9px] font-black">
 													{(t(`pages.cardList.colors.${value}`) || label)[0]}
 												</span>
 											</button>
@@ -281,8 +281,8 @@ export default function CardSearchPage({
 												onClick={() => setDraft((p) => ({ ...p, side: value }))}
 												className={`px-3 py-1.5 text-xs font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${
 													draft.side === value
-														? "bg-[var(--text)] text-[var(--background)]"
-														: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"
+														? "bg-[var(--accent)] text-[var(--accent-fg)]"
+														: "bg-transparent text-[var(--text)] hover:bg-[var(--surface-tint)]"
 												}`}>
 												{label}
 											</button>
@@ -353,12 +353,12 @@ export default function CardSearchPage({
 								<button
 									onClick={handleSearch}
 									disabled={optionsLoading}
-									className="px-8 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] active:scale-95 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+									className="px-8 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold hover:bg-[var(--accent-hover)] active:scale-95 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
 									{t("enCardList.searchButton")}
 								</button>
 								<button
 									onClick={handleReset}
-									className="px-8 py-2 rounded-xl bg-[var(--reset,#b91c1c)] text-white text-sm font-bold hover:opacity-90 active:scale-95 transition-all shadow-sm">
+									className="px-8 py-2 rounded-xl bg-[var(--danger-tint)] text-[var(--danger-strong)] border border-[var(--danger)]/35 text-sm font-bold hover:bg-[var(--danger)] hover:text-white active:scale-95 transition-all shadow-sm">
 									{t("enCardList.resetButton")}
 								</button>
 							</div>
@@ -382,22 +382,22 @@ export default function CardSearchPage({
 			{loading ? (
 				<div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
 					{Array.from({ length: 15 }).map((_, i) => (
-						<div key={i} className="flex flex-col overflow-hidden rounded-xl shadow-sm">
-							<div className="w-full bg-[var(--card-background)] animate-pulse" style={{ aspectRatio: "5/7" }} />
-							<div className="px-2 py-1.5 bg-white flex flex-col gap-1">
-								<div className="h-2.5 rounded bg-[var(--card-background)] animate-pulse w-3/4" />
-								<div className="h-2 rounded bg-[var(--card-background)] animate-pulse w-1/3" />
+						<div key={i} className="flex flex-col overflow-hidden rounded-xl border border-[var(--border)] shadow-sm">
+							<div className="w-full bg-[var(--surface-tint)] animate-pulse" style={{ aspectRatio: "5/7" }} />
+							<div className="px-2 py-1.5 bg-[var(--surface-solid)] flex flex-col gap-1">
+								<div className="h-2.5 rounded bg-[var(--surface-tint)] animate-pulse w-3/4" />
+								<div className="h-2 rounded bg-[var(--surface-tint)] animate-pulse w-1/3" />
 							</div>
 						</div>
 					))}
 				</div>
 			) : fetchError ? (
-				<div className="text-center py-16 border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md">
+				<div className="text-center py-16 border border-[var(--border)] rounded-2xl bg-[var(--surface)] backdrop-blur-md">
 					<p className="text-base font-bold text-[var(--text)] mb-1">{t("enCardList.errorTitle")}</p>
 					<p className="text-sm text-[var(--text-secondary)]">{t("enCardList.errorHint")}</p>
 				</div>
 			) : hasSearched && cards.length === 0 ? (
-				<div className="text-center py-16 border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md">
+				<div className="text-center py-16 border border-[var(--border)] rounded-2xl bg-[var(--surface)] backdrop-blur-md">
 					<p className="text-base font-bold text-[var(--text)] mb-1">{t("enCardList.noResults")}</p>
 					<p className="text-sm text-[var(--text-secondary)]">{t("enCardList.noResultsHint")}</p>
 				</div>
@@ -410,9 +410,9 @@ export default function CardSearchPage({
 							<div
 								key={key}
 								onClick={() => setSelectedCard(card)}
-								className="group flex flex-col overflow-hidden rounded-xl shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 cursor-pointer">
+								className="group flex flex-col overflow-hidden rounded-xl border border-[var(--border)] shadow-md hover:shadow-xl hover:border-[var(--border-strong)] hover:-translate-y-1 transition-all duration-200 cursor-pointer">
 								<CardImage src={card.image_url} alt={card.name} className="w-full" />
-								<div className="px-2 py-1.5 bg-white flex flex-col gap-0.5">
+								<div className="px-2 py-1.5 bg-[var(--surface-solid)] flex flex-col gap-0.5">
 									<p className="text-[10px] font-bold text-[var(--text)] leading-tight line-clamp-1">{card.name}</p>
 									{bilingual && card.zh_name && (
 										<p className="text-[9px] text-[var(--text-muted)] leading-tight line-clamp-1">{card.zh_name}</p>
@@ -428,8 +428,8 @@ export default function CardSearchPage({
 													}}
 													className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full transition-colors ${
 														i === idx
-															? "bg-[var(--text-muted)] text-white"
-															: "bg-[var(--card-background)] text-[var(--text-muted)] hover:bg-[var(--border)]"
+															? "bg-[var(--accent)] text-[var(--accent-fg)]"
+															: "bg-[var(--surface-tint)] text-[var(--text-muted)] hover:bg-[var(--border)]"
 													}`}>
 													{v.rarity ?? "?"}
 												</button>
@@ -463,7 +463,7 @@ export default function CardSearchPage({
 			{hasSearched && cards.length > 0 && !loading && (
 				<button
 					onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-					className="fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-[var(--text-muted)] text-white shadow-lg flex items-center justify-center hover:scale-110 active:scale-95 transition-transform">
+					className="fixed bottom-6 right-6 z-[var(--z-nav)] w-10 h-10 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] shadow-lg flex items-center justify-center hover:bg-[var(--accent-hover)] hover:scale-110 active:scale-95 transition-all">
 					<ChevronUp size={18} />
 				</button>
 			)}

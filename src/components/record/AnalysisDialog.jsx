@@ -33,18 +33,18 @@ export default function AnalysisDialog({
 		<RecordDialog
 			open
 			onClose={onClose}
-			panelClassName="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl overflow-hidden shadow-2xl bg-white">
+			panelClassName="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl overflow-hidden shadow-2xl bg-[var(--surface-elevated)] border border-[var(--border)]">
 			{/* Header */}
-			<div className="px-5 py-4 bg-[var(--text-muted)] flex items-center justify-between shrink-0">
-				<p className="font-bold text-base text-white">{t("record.stats.analysisTitle")}</p>
-				<button onClick={onClose} className="text-white/70 hover:text-white transition-colors">
+			<div className="px-5 py-4 bg-[var(--accent)] text-[var(--accent-fg)] flex items-center justify-between shrink-0">
+				<p className="font-bold text-base">{t("record.stats.analysisTitle")}</p>
+				<button onClick={onClose} className="opacity-75 hover:opacity-100 transition-opacity">
 					<XIcon size={16} />
 				</button>
 			</div>
 
 			{/* Tab bar */}
 			<div className="px-5 pt-4 shrink-0">
-				<div className="flex bg-[var(--card-background)] rounded-xl p-1">
+				<div className="flex bg-[var(--surface-tint)] rounded-xl p-1">
 					{[
 						{ idx: 0, label: t("record.stats.tabForm") },
 						{ idx: 1, label: t("record.stats.tabMySeries") },
@@ -58,8 +58,8 @@ export default function AnalysisDialog({
 							onClick={() => setAnalysisTab(idx)}
 							className={`flex-1 py-1.5 text-xs rounded-lg font-bold transition-all duration-200 ${
 								analysisTab === idx
-									? "bg-white text-[var(--text-muted)] shadow-sm"
-									: "text-[var(--text-muted)] opacity-50 hover:opacity-80"
+									? "bg-[var(--surface-solid)] text-[var(--accent)] shadow-sm"
+									: "text-[var(--text-secondary)] opacity-75 hover:opacity-100"
 							}`}>
 							{label}
 						</button>
@@ -133,7 +133,7 @@ export default function AnalysisDialog({
 								{ label: t("record.stats.winsLabel"), value: wins, color: "text-[var(--success)]" },
 								{ label: t("record.stats.lossesLabel"), value: losses, color: "text-[var(--error)]" },
 							].map(({ label, value, color }) => (
-								<div key={label} className="border border-[var(--border)] rounded-xl p-3 flex flex-col gap-0.5 bg-white/70">
+								<div key={label} className="border border-[var(--border)] rounded-xl p-3 flex flex-col gap-0.5 bg-[var(--surface-tint)]">
 									<span className={`text-2xl font-black ${color}`}>{value}</span>
 									<span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{label}</span>
 								</div>
@@ -156,8 +156,8 @@ export default function AnalysisDialog({
 										onClick={() => setTrendPeriod(opt.key)}
 										className={`px-2.5 py-1 text-[10px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${
 											trendPeriod === opt.key
-												? "bg-[var(--text)] text-[var(--background)]"
-												: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"
+												? "bg-[var(--accent)] text-[var(--accent-fg)]"
+												: "bg-transparent text-[var(--text)] hover:bg-[var(--surface-tint)]"
 										}`}>
 										{opt.label}
 									</button>
@@ -249,7 +249,7 @@ export default function AnalysisDialog({
 
 				{/* Goes first stats (Tab 0) */}
 				{analysisTab === 0 && (goesFirstStats.firstTotal > 0 || goesFirstStats.secondTotal > 0) && (
-					<div className="mt-4 border border-[var(--border)] rounded-2xl p-4 bg-white/70">
+					<div className="mt-4 border border-[var(--border)] rounded-2xl p-4 bg-[var(--surface-tint)]">
 						<div className="flex items-center gap-3 mb-3">
 							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
 								{t("record.stats.goesFirstTitle")}
@@ -323,8 +323,8 @@ export default function AnalysisDialog({
 										onClick={() => setSeriesSort(opt.key)}
 										className={`px-3 py-1.5 text-[11px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${
 											seriesSort === opt.key
-												? "bg-[var(--text)] text-[var(--background)]"
-												: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"
+												? "bg-[var(--accent)] text-[var(--accent-fg)]"
+												: "bg-transparent text-[var(--text)] hover:bg-[var(--surface-tint)]"
 										}`}>
 										{opt.label}
 									</button>
@@ -414,7 +414,7 @@ export default function AnalysisDialog({
 									<table className="text-[11px] border-collapse w-full">
 										<thead>
 											<tr>
-												<th className="sticky left-0 bg-white z-10 p-2 min-w-[88px] max-w-[88px]" />
+												<th className="sticky left-0 bg-[var(--surface-elevated)] z-10 p-2 min-w-[88px] max-w-[88px]" />
 												{oppCols.map((col) => (
 													<th key={col} className="p-1.5 font-bold text-center min-w-[56px]">
 														<span className="block truncate max-w-[56px] text-[var(--text-secondary)] text-[10px]" title={col}>
@@ -427,7 +427,7 @@ export default function AnalysisDialog({
 										<tbody>
 											{myRows.map((row) => (
 												<tr key={row} className="border-t border-[var(--border)]">
-													<td className="sticky left-0 bg-white z-10 py-2 px-2 font-bold text-[var(--text)] truncate max-w-[88px]" title={row}>
+													<td className="sticky left-0 bg-[var(--surface-elevated)] z-10 py-2 px-2 font-bold text-[var(--text)] truncate max-w-[88px]" title={row}>
 														{row}
 													</td>
 													{oppCols.map((col) => {
@@ -483,7 +483,7 @@ export default function AnalysisDialog({
 			<div className="px-5 py-3 border-t border-[var(--border)] flex justify-end shrink-0">
 				<button
 					onClick={onClose}
-					className="px-5 py-2 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors">
+					className="px-5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold hover:bg-[var(--accent-hover)] transition-colors">
 					{t("record.stats.close")}
 				</button>
 			</div>

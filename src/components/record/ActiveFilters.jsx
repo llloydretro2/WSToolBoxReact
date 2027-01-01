@@ -16,12 +16,12 @@ export default function ActiveFilters({ items, totalLabel, clearAllLabel, onClea
 	if (!items.length) return null;
 
 	return (
-		<div className="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card-background)]">
+		<div className="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface-tint)]">
 			{items.map((it) => (
 				<span
 					key={it.key}
 					className="inline-flex items-center gap-1 max-w-full px-2.5 py-1 rounded-full
-						bg-white border border-[var(--border)] text-[11px] font-bold text-[var(--text)]">
+						bg-[var(--surface-solid)] border border-[var(--border)] text-[11px] font-bold text-[var(--text)]">
 					<span className="shrink-0 text-[var(--text-muted)]">{it.label}</span>
 					<span className="truncate max-w-[160px]" title={it.value}>{it.value}</span>
 					{it.onClear && (
@@ -29,7 +29,7 @@ export default function ActiveFilters({ items, totalLabel, clearAllLabel, onClea
 							type="button"
 							title={it.label}
 							onClick={it.onClear}
-							className="shrink-0 text-[var(--text-muted)] hover:text-[var(--reset)] transition-colors">
+							className="shrink-0 text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors">
 							<XIcon size={10} />
 						</button>
 					)}
@@ -39,7 +39,7 @@ export default function ActiveFilters({ items, totalLabel, clearAllLabel, onClea
 			<button
 				type="button"
 				onClick={onClearAll}
-				className="shrink-0 text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--reset)] underline underline-offset-2 transition-colors">
+				className="shrink-0 text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--danger-strong)] underline underline-offset-2 transition-colors">
 				{clearAllLabel}
 			</button>
 		</div>

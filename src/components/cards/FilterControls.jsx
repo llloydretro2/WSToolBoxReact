@@ -25,26 +25,26 @@ export function FilterCombobox({ value, onChange, options, placeholder }) {
 					onChange={(e) => setQuery(e.target.value)}
 					className={`w-full border border-solid rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none transition-colors ${
 						value
-							? "bg-[var(--text-muted)] text-white border-transparent cursor-default pointer-events-none"
-							: "bg-transparent border-[var(--border)] text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text-muted)]"
+							? "bg-[var(--accent)] text-[var(--accent-fg)] border-transparent cursor-default pointer-events-none font-medium"
+							: "bg-transparent border-[var(--border)] text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
 					}`}
 				/>
 				{value ? (
 					<button
 						type="button"
 						onClick={() => onChange("")}
-						className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition-colors">
+						className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--accent-fg)] opacity-75 hover:opacity-100 transition-opacity">
 						<X size={12} />
 					</button>
 				) : (
-					<Combobox.Button className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--border)] hover:text-[var(--text-muted)] transition-colors">
+					<Combobox.Button className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors">
 						<ChevronDown size={14} />
 					</Combobox.Button>
 				)}
 				{!value && (
 					<Combobox.Options
 						anchor={{ to: "bottom start", gap: 4 }}
-						className="z-[9999] w-[var(--input-width)] border border-[var(--border)] rounded-xl bg-white shadow-lg max-h-56 overflow-auto">
+						className="z-[var(--z-dropdown)] w-[var(--input-width)] border border-[var(--border)] rounded-xl bg-[var(--dropdown-bg)] backdrop-blur-md shadow-xl max-h-56 overflow-auto">
 						{filtered.length === 0 ? (
 							<div className="px-3 py-2 text-sm text-[var(--text-muted)]">
 								{t("enCardList.comboboxEmpty")}
@@ -56,8 +56,8 @@ export function FilterCombobox({ value, onChange, options, placeholder }) {
 									value={opt}
 									className={({ active, selected }) =>
 										`px-3 py-2 text-sm cursor-pointer transition-colors ${
-											selected ? "bg-[var(--text-muted)] text-white font-medium"
-											: active ? "bg-[var(--card-background)] text-[var(--text)]"
+											selected ? "bg-[var(--accent)] text-[var(--accent-fg)] font-medium"
+											: active ? "bg-[var(--surface-tint)] text-[var(--text)]"
 											: "text-[var(--text)]"
 										}`
 									}>
@@ -91,32 +91,32 @@ export function TriggerCombobox({ value, onChange, options }) {
 						<input
 							readOnly
 							value={value}
-							className="w-full border border-solid border-transparent rounded-lg px-3 py-2 pr-8 bg-[var(--text-muted)] text-white text-sm cursor-default pointer-events-none focus:outline-none"
+							className="w-full border border-solid border-transparent rounded-lg px-3 py-2 pr-8 bg-[var(--accent)] text-[var(--accent-fg)] font-medium text-sm cursor-default pointer-events-none focus:outline-none"
 						/>
 						<button
 							type="button"
 							onClick={() => onChange("")}
-							className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition-colors">
+							className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--accent-fg)] opacity-75 hover:opacity-100 transition-opacity">
 							<X size={12} />
 						</button>
 					</>
 				) : (
 					<>
-						<Listbox.Button className="w-full border border-solid border-[var(--border)] rounded-lg px-3 py-2 pr-8 bg-transparent text-sm text-left cursor-pointer flex items-center focus:outline-none focus:border-[var(--text-muted)] transition-colors">
+						<Listbox.Button className="w-full border border-solid border-[var(--border)] rounded-lg px-3 py-2 pr-8 bg-transparent text-sm text-left cursor-pointer flex items-center focus:outline-none focus:border-[var(--accent)] transition-colors">
 							<span className="text-[var(--text-muted)]">{t("enCardList.triggerPlaceholder")}</span>
 						</Listbox.Button>
-						<ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--border)] pointer-events-none" />
+						<ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
 						<Listbox.Options
 							anchor={{ to: "bottom start", gap: 4 }}
-							className="z-[9999] w-[var(--button-width)] border border-[var(--border)] rounded-xl bg-white shadow-lg max-h-56 overflow-auto">
+							className="z-[var(--z-dropdown)] w-[var(--button-width)] border border-[var(--border)] rounded-xl bg-[var(--dropdown-bg)] backdrop-blur-md shadow-xl max-h-56 overflow-auto">
 							{options.map((opt) => (
 								<Listbox.Option
 									key={opt}
 									value={opt}
 									className={({ active, selected }) =>
 										`px-3 py-2 cursor-pointer transition-colors flex items-center gap-2 ${
-											selected ? "bg-[var(--text-muted)] text-white font-medium"
-											: active ? "bg-[var(--card-background)] text-[var(--text)]"
+											selected ? "bg-[var(--accent)] text-[var(--accent-fg)] font-medium"
+											: active ? "bg-[var(--surface-tint)] text-[var(--text)]"
 											: "text-[var(--text)]"
 										}`
 									}>
@@ -178,26 +178,26 @@ export function NeoCombobox({ value, onChange, jpMap, cnMap }) {
 					onChange={(e) => setQuery(e.target.value)}
 					className={`w-full border border-solid rounded-lg px-3 py-2 pr-8 text-sm focus:outline-none transition-colors ${
 						value
-							? "bg-[var(--text-muted)] text-white border-transparent cursor-default pointer-events-none"
-							: "bg-transparent border-[var(--border)] text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--text-muted)]"
+							? "bg-[var(--accent)] text-[var(--accent-fg)] border-transparent cursor-default pointer-events-none font-medium"
+							: "bg-transparent border-[var(--border)] text-[var(--text)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
 					}`}
 				/>
 				{value ? (
 					<button
 						type="button"
 						onClick={() => onChange("")}
-						className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition-colors">
+						className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--accent-fg)] opacity-75 hover:opacity-100 transition-opacity">
 						<X size={12} />
 					</button>
 				) : (
-					<Combobox.Button className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--border)] hover:text-[var(--text-muted)] transition-colors">
+					<Combobox.Button className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors">
 						<ChevronDown size={14} />
 					</Combobox.Button>
 				)}
 				{!value && (
 					<Combobox.Options
 						anchor={{ to: "bottom start", gap: 4 }}
-						className="z-[9999] w-[var(--input-width)] border border-[var(--border)] rounded-xl bg-white shadow-lg max-h-56 overflow-auto">
+						className="z-[var(--z-dropdown)] w-[var(--input-width)] border border-[var(--border)] rounded-xl bg-[var(--dropdown-bg)] backdrop-blur-md shadow-xl max-h-56 overflow-auto">
 						{filtered.length === 0 ? (
 							<div className="px-3 py-2 text-sm text-[var(--text-muted)]">
 								{t("enCardList.comboboxEmpty")}
@@ -209,8 +209,8 @@ export function NeoCombobox({ value, onChange, jpMap, cnMap }) {
 									value={key}
 									className={({ active, selected }) =>
 										`px-3 py-2 text-sm cursor-pointer transition-colors ${
-											selected ? "bg-[var(--text-muted)] text-white font-medium"
-											: active ? "bg-[var(--card-background)] text-[var(--text)]"
+											selected ? "bg-[var(--accent)] text-[var(--accent-fg)] font-medium"
+											: active ? "bg-[var(--surface-tint)] text-[var(--text)]"
 											: "text-[var(--text)]"
 										}`
 									}>
@@ -238,21 +238,21 @@ function ValueListbox({ value, options, onChange, formatOption }) {
 	return (
 		<Listbox value={value} onChange={onChange}>
 			<div className="relative flex-1 min-w-0">
-				<Listbox.Button className="w-full border border-[var(--border)] rounded-lg px-3 py-2 pr-8 text-sm text-[var(--text)] bg-transparent focus:outline-none focus:border-[var(--text-muted)] transition-colors text-left cursor-pointer">
+				<Listbox.Button className="w-full border border-[var(--border)] rounded-lg px-3 py-2 pr-8 text-sm text-[var(--text)] bg-transparent focus:outline-none focus:border-[var(--accent)] transition-colors text-left cursor-pointer">
 					{formatOption(value)}
-					<ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--border)]" />
+					<ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
 				</Listbox.Button>
 				<Listbox.Options
 					anchor={{ to: "bottom start", gap: 4 }}
-					className="z-[9999] w-[var(--button-width)] border border-[var(--border)] rounded-xl bg-white shadow-lg max-h-56 overflow-auto">
+					className="z-[var(--z-dropdown)] w-[var(--button-width)] border border-[var(--border)] rounded-xl bg-[var(--dropdown-bg)] backdrop-blur-md shadow-xl max-h-56 overflow-auto">
 					{options.map((o) => (
 						<Listbox.Option
 							key={o}
 							value={o}
 							className={({ active, selected }) =>
 								`px-3 py-2 text-sm cursor-pointer transition-colors ${
-									selected ? "bg-[var(--text-muted)] text-white font-medium"
-									: active ? "bg-[var(--card-background)] text-[var(--text)]"
+									selected ? "bg-[var(--accent)] text-[var(--accent-fg)] font-medium"
+									: active ? "bg-[var(--surface-tint)] text-[var(--text)]"
 									: "text-[var(--text)]"
 								}`
 							}>

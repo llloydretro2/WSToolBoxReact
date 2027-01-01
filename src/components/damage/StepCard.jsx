@@ -34,12 +34,12 @@ export default function StepCard({ step, idx, total, onUpdate, onRemove, onMove,
 	);
 
 	return (
-		<div className="border border-[var(--border)] rounded-xl bg-[var(--card-background)] px-3 py-3">
+		<div className="border border-[var(--border)] rounded-xl bg-[var(--surface-tint)] px-3 py-3">
 			<div className="flex items-center justify-between mb-2">
 				<div className="flex items-center gap-2">
 					<span className="text-[10px] font-black text-[var(--text-muted)] w-4 text-center shrink-0">{idx + 1}</span>
 					<span
-						style={{ backgroundColor: cfg?.badgeColor ?? "#52675a" }}
+						style={{ backgroundColor: cfg?.badgeColor ?? "#16a34a" }}
 						className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white">
 						{cfg?.label}
 					</span>
@@ -64,7 +64,7 @@ export default function StepCard({ step, idx, total, onUpdate, onRemove, onMove,
 					</button>
 					<button
 						onClick={() => onRemove(step.id)}
-						className="p-1 text-[var(--text-muted)] hover:text-red-500 transition-colors">
+						className="p-1 text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors">
 						<Trash2 size={13} />
 					</button>
 				</div>

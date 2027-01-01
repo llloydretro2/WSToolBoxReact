@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useLocale } from "../contexts/LocaleContext";
 import { useOptions } from "../contexts/OptionsContext";
+import { PageShell, Panel, Button, Modal, SectionEyebrow, Spinner } from "../components/ui";
 import { apiRequest } from "../utils/api.js";
 import {
 	inferProductSpec,
@@ -53,52 +54,47 @@ function CardDetailModal({ card, onClose, t }) {
 	].filter(([, v]) => v !== undefined && v !== null && v !== "");
 
 	return (
-		<div
-			className="sim-root fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
-			onClick={onClose}>
-			<div
-				className={`w-full ${isCx ? "max-w-xl" : "max-w-lg"} bg-white rounded-2xl shadow-2xl overflow-hidden`}
-				onClick={(e) => e.stopPropagation()}>
-				<div className="flex flex-col sm:flex-row gap-4 p-5">
-					<div className={`${isCx ? "w-56 sm:w-64" : "w-36"} mx-auto sm:mx-0 shrink-0`}>
-						<HoloCard card={card} tier={tier} climaxMode="landscape" />
-					</div>
-					<div className="flex-1 min-w-0 overflow-y-auto max-h-80">
-						<div className="flex items-start justify-between gap-2 mb-1">
-							<p className="text-base font-black text-[var(--text)] leading-tight">
-								{card.name}
-							</p>
-							{card.rarity && <RarityBadge rarity={card.rarity} tier={tier} size="sm" />}
-						</div>
-						{card.zh_name && (
-							<p className="text-sm text-[var(--text-secondary)] mb-2">
-								{card.zh_name}
-							</p>
-						)}
-						<div className="flex flex-col gap-0.5">
-							{fields.map(([key, val]) => (
-								<div key={key} className="flex gap-1.5 text-xs">
-									<span className="font-bold text-[var(--text-muted)] shrink-0">
-										{t(key)}
-									</span>
-									<span className="text-[var(--text)] break-words whitespace-pre-line">
-										{String(val)}
-									</span>
-								</div>
-							))}
-						</div>
-					</div>
+		<Modal
+			open={Boolean(card)}
+			onClose={onClose}
+			size="lg"
+			panelClassName={`sim-root ${isCx ? "max-w-xl" : "max-w-lg"} overflow-hidden`}>
+			<div className="flex flex-col sm:flex-row gap-4 p-5">
+				<div className={`${isCx ? "w-56 sm:w-64" : "w-36"} mx-auto sm:mx-0 shrink-0`}>
+					<HoloCard card={card} tier={tier} climaxMode="landscape" />
 				</div>
-				<div className="px-5 pb-4 flex justify-end">
-					<button
-						type="button"
-						onClick={onClose}
-						className="px-4 py-2 rounded-xl text-sm font-bold bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)] transition-colors">
-						{t("close")}
-					</button>
+				<div className="flex-1 min-w-0 overflow-y-auto max-h-80">
+					<div className="flex items-start justify-between gap-2 mb-1">
+						<p className="text-base font-black text-[var(--text)] leading-tight">
+							{card.name}
+						</p>
+						{card.rarity && <RarityBadge rarity={card.rarity} tier={tier} size="sm" />}
+					</div>
+					{card.zh_name && (
+						<p className="text-sm text-[var(--text-secondary)] mb-2">
+							{card.zh_name}
+						</p>
+					)}
+					<div className="flex flex-col gap-0.5">
+						{fields.map(([key, val]) => (
+							<div key={key} className="flex gap-1.5 text-xs">
+								<span className="font-bold text-[var(--text-muted)] shrink-0">
+									{t(key)}
+								</span>
+								<span className="text-[var(--text)] break-words whitespace-pre-line">
+									{String(val)}
+								</span>
+							</div>
+						))}
+					</div>
 				</div>
 			</div>
-		</div>
+			<div className="px-5 pb-4 flex justify-end">
+				<Button variant="primary" size="sm" onClick={onClose}>
+					{t("close")}
+				</Button>
+			</div>
+		</Modal>
 	);
 }
 
@@ -147,9 +143,7 @@ export default function Simulator() {
 	useEffect(() => {
 		const onKey = (e) => {
 			if (e.key !== "Escape") return;
-			if (selectedCard) {
-				setSelectedCard(null);
-			} else if (stage !== "idle") {
+			if (!selectedCard && stage !== "idle") {
 				setStage("idle");
 			}
 		};
@@ -286,7 +280,7 @@ export default function Simulator() {
 	}, [effectivePacksPerBox, t]);
 
 	return (
-		<div className="sim-root max-w-5xl mx-auto px-4 sm:px-6 pb-12 sm:py-10">
+		<PageShell size="lg" className="sim-root pb-12">
 			{/* Header */}
 			<div className="flex items-start justify-between gap-4 mb-6">
 				<div>
@@ -301,7 +295,7 @@ export default function Simulator() {
 					type="button"
 					onClick={() => setMuted((m) => !m)}
 					title={muted ? t("simulator.soundOff") : t("simulator.soundOn")}
-					className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-white/75 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text)] transition-colors">
+					className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--surface-tint)] transition-colors">
 					{muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
 					<span className="hidden sm:inline">
 						{muted ? t("simulator.soundOff") : t("simulator.soundOn")}
@@ -311,23 +305,24 @@ export default function Simulator() {
 
 			{/* Selected Product Summary Bar (when shelf collapsed) */}
 			{selectedProduct && !shelfOpen && (
-				<div className="border border-[var(--border)] rounded-2xl px-4 py-3 bg-white/80 backdrop-blur-md mb-4 flex items-center justify-between gap-3">
+				<Panel variant="surface" padding="sm" className="mb-4 flex items-center justify-between gap-3">
 					<div className="min-w-0">
-						<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)]">
+						<SectionEyebrow className="block">
 							{lang.toUpperCase()} · {t("simulator.shelf.selectedLabel")}
-						</p>
+						</SectionEyebrow>
 						<p className="text-sm sm:text-base font-black text-[var(--text)] truncate">
 							{selectedProduct}
 						</p>
 					</div>
-					<button
-						type="button"
+					<Button
+						variant="secondary"
+						size="sm"
 						onClick={() => setShelfOpen(true)}
-						className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border)] bg-white text-xs font-bold text-[var(--text)] hover:bg-[var(--card-background)] transition-colors">
+						className="shrink-0">
 						<ArrowLeftRight size={13} />
 						{t("simulator.shelf.changeSet")}
-					</button>
-				</div>
+					</Button>
+				</Panel>
 			)}
 
 			{/* Visual Product Shelf Browser */}
@@ -347,10 +342,10 @@ export default function Simulator() {
 
 			{/* Selected Set Loading State */}
 			{selectedProduct && isLoading && (
-				<div className="border border-[var(--border)] rounded-2xl p-8 bg-white/75 backdrop-blur-md mb-4 flex items-center justify-center gap-3 text-sm font-bold text-[var(--text-secondary)]">
-					<span className="w-4 h-4 rounded-full border-2 border-[var(--border)] border-t-[var(--text-muted)] animate-spin" />
+				<Panel variant="surface" padding="lg" className="mb-4 flex items-center justify-center gap-3 text-sm font-bold text-[var(--text-secondary)]">
+					<Spinner size="sm" />
 					{t("common.loading")}
-				</div>
+				</Panel>
 			)}
 
 			{/* Auto-detected Spec Card + Pack Count Launch Panel */}
@@ -367,19 +362,19 @@ export default function Simulator() {
 						/>
 					</div>
 
-					<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/75 backdrop-blur-md mb-6">
+					<Panel variant="surface" padding="md" className="mb-6">
 						<div className="flex flex-wrap items-end justify-between gap-4 mb-5">
 							<div className="flex flex-col gap-2">
-								<span className="inline-flex items-center gap-1.5 text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)]">
+								<SectionEyebrow className="inline-flex items-center gap-1.5">
 									<PackageOpen size={12} />
 									{t("simulator.packCountLabel")}
-								</span>
+								</SectionEyebrow>
 								<div className="flex flex-wrap items-center gap-2.5">
-									<div className="flex items-center border border-[var(--border)] rounded-xl overflow-hidden bg-white">
+									<div className="flex items-center border border-[var(--border)] rounded-xl overflow-hidden bg-[var(--surface-solid)]">
 										<button
 											type="button"
 											onClick={() => setPackCount((c) => Math.max(MIN_PACKS, c - 1))}
-											className="w-9 h-9 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--card-background)] font-bold text-lg">
+											className="w-9 h-9 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--surface-tint)] font-bold text-lg">
 											−
 										</button>
 										<input
@@ -393,7 +388,7 @@ export default function Simulator() {
 										<button
 											type="button"
 											onClick={() => setPackCount((c) => Math.min(MAX_PACKS, c + 1))}
-											className="w-9 h-9 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--card-background)] font-bold text-lg">
+											className="w-9 h-9 flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--surface-tint)] font-bold text-lg">
 											+
 										</button>
 									</div>
@@ -406,8 +401,8 @@ export default function Simulator() {
 												onClick={() => setPackCount(chip.count)}
 												className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
 													clampedPackCount === chip.count
-														? "bg-[var(--text)] text-[var(--background)] border-[var(--text)]"
-														: "border-[var(--border)] bg-white text-[var(--text-secondary)] hover:bg-[var(--card-background)]"
+														? "bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]"
+														: "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--text-secondary)] hover:bg-[var(--surface-tint)]"
 												}`}>
 												{chip.label}
 											</button>
@@ -428,20 +423,21 @@ export default function Simulator() {
 								type="button"
 								disabled={!canOpen}
 								onClick={startInteractive}
-								className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-amber-300 text-sm font-black tracking-wide shadow-lg hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+								className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl border border-amber-400/30 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-amber-300 text-sm font-black tracking-wide shadow-lg hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
 								<Sparkles size={16} />
 								{t("simulator.startInteractive")}
 							</button>
-							<button
-								type="button"
+							<Button
+								variant="secondary"
+								size="lg"
 								disabled={!canOpen}
 								onClick={startInstant}
-								className="inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl border border-[var(--border)] bg-white text-[var(--text)] text-sm font-bold hover:bg-[var(--card-background)] active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+								className="py-3.5 px-6">
 								<Zap size={16} />
 								{t("simulator.startInstant")}
-							</button>
+							</Button>
 						</div>
-					</div>
+					</Panel>
 				</>
 			)}
 
@@ -457,7 +453,7 @@ export default function Simulator() {
 
 			{/* Dark Theater Stage Overlay */}
 			{stage !== "idle" && result && (
-				<div className="sim-root fixed inset-0 z-[9990] bg-slate-950/95 backdrop-blur-md flex flex-col overflow-y-auto">
+				<div className="sim-root fixed inset-0 z-[var(--z-stage)] bg-slate-950/95 backdrop-blur-md flex flex-col overflow-y-auto">
 					<div className="sticky top-0 z-40 flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-950/80 backdrop-blur border-b border-white/10">
 						<p className="text-xs font-black text-white/85 truncate max-w-[60vw]">
 							{selectedProduct}
@@ -509,6 +505,6 @@ export default function Simulator() {
 			)}
 
 			<CardDetailModal card={selectedCard} onClose={() => setSelectedCard(null)} t={t} />
-		</div>
+		</PageShell>
 	);
 }

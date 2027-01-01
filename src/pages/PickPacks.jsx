@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import seedrandom from "seedrandom";
 import { useLocale } from "../contexts/LocaleContext";
+import { PageShell, Panel, Button, SectionEyebrow } from "../components/ui";
 import packImage from "../assets/765_box.webp";
 import temari from "../assets/tiny_temari.png";
 import lilja from "../assets/tiny_lilja.webp";
@@ -16,8 +17,8 @@ function Toast({ message, onClose }) {
 	}, [message, onClose]);
 	if (!message) return null;
 	return (
-		<div className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3
-		                px-5 py-3 rounded-2xl shadow-xl text-sm font-bold bg-[var(--error)] text-white">
+		<div className="fixed top-6 left-1/2 -translate-x-1/2 z-[var(--z-toast)] flex items-center gap-3
+		                px-5 py-3 rounded-2xl shadow-xl text-sm font-bold bg-[var(--danger)] text-white">
 			{message}
 			<button type="button" onClick={onClose} className="opacity-70 hover:opacity-100 transition-opacity ml-1">✕</button>
 		</div>
@@ -33,7 +34,7 @@ function Stepper({ label, value, onChange, min = 1 }) {
 			<div className="flex items-center border border-[var(--border)] rounded-xl overflow-hidden">
 				<button type="button" onClick={() => onChange(String(Math.max(min, num - 1)))}
 					className="w-10 h-10 flex items-center justify-center text-[var(--text-muted)]
-					           hover:bg-[var(--card-background)] transition-colors text-xl font-bold shrink-0
+					           hover:bg-[var(--surface-tint)] transition-colors text-xl font-bold shrink-0
 					           border-r border-[var(--border)]">
 					−
 				</button>
@@ -47,7 +48,7 @@ function Stepper({ label, value, onChange, min = 1 }) {
 				/>
 				<button type="button" onClick={() => onChange(String(num + 1))}
 					className="w-10 h-10 flex items-center justify-center text-[var(--text-muted)]
-					           hover:bg-[var(--card-background)] transition-colors text-xl font-bold shrink-0
+					           hover:bg-[var(--surface-tint)] transition-colors text-xl font-bold shrink-0
 					           border-l border-[var(--border)]">
 					+
 				</button>
@@ -90,7 +91,7 @@ Toast.propTypes = {
 
 Stepper.propTypes = {
 	label:    PropTypes.string.isRequired,
-	value:    PropTypes.number.isRequired,
+	value:    PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
 	onChange: PropTypes.func.isRequired,
 	min:      PropTypes.number,
 };
@@ -155,16 +156,16 @@ export default function PickPacksV2() {
 			<style>{`
 				@keyframes pack-light {
 					0%   { transform: scale(1.0); filter: drop-shadow(0 0 0px transparent); }
-					40%  { transform: scale(1.22); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--primary-dark) 95%, transparent)); }
-					100% { transform: scale(1.1);  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary-dark) 50%, transparent)); }
+					40%  { transform: scale(1.22); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 95%, transparent)); }
+					100% { transform: scale(1.1);  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 50%, transparent)); }
 				}
 				.pack-lit { animation: pack-light 0.55s cubic-bezier(0.4,0,0.2,1) forwards; }
-				.pack-selected { transform: scale(1.1); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary-dark) 50%, transparent)); }
+				.pack-selected { transform: scale(1.1); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 50%, transparent)); }
 			`}</style>
 
 			<Toast message={toastMsg} onClose={() => setToastMsg("")} />
 
-			<div className="max-w-3xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
+			<PageShell size="md">
 
 				{/* Title */}
 				<div className="mb-8">
@@ -175,7 +176,7 @@ export default function PickPacksV2() {
 				</div>
 
 				{/* Input panel */}
-				<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md mb-4">
+				<Panel variant="surface" padding="md" className="mb-4">
 					<div className="grid grid-cols-2 gap-4 mb-5">
 						<Stepper label={t("pages.pickPacks.openPacks")} value={openPacks} onChange={setOpenPacks} />
 						<Stepper label={t("pages.pickPacks.totalPacks")} value={totalPacks} onChange={setTotalPacks} />
@@ -183,40 +184,34 @@ export default function PickPacksV2() {
 					{/* Counter display */}
 					{totalNum > 0 && openNum > 0 && (
 						<div className="flex items-baseline justify-center gap-2 mb-4">
-							<span className="text-4xl font-black text-[var(--text-muted)]">{openNum}</span>
+							<span className="text-4xl font-black text-[var(--accent)]">{openNum}</span>
 							<span className="text-lg text-[var(--text-muted)] font-bold">/</span>
 							<span className="text-2xl font-black text-[var(--text-secondary)]">{totalNum}</span>
 							<span className="text-sm text-[var(--text-muted)] ml-1">{t("pickPacks.unitPack")}</span>
 						</div>
 					)}
 					<div className="flex gap-3">
-						<button onClick={randomGeneratePacks}
-							className="flex-1 py-2.5 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold
-							           hover:bg-[var(--text-secondary)] transition-colors">
+						<Button variant="primary" size="md" onClick={randomGeneratePacks} className="flex-1">
 							{t("pages.pickPacks.openButton")}
-						</button>
-						<button onClick={clearPage}
-							className="px-5 py-2.5 rounded-xl border border-[var(--border)] text-[var(--text-secondary)]
-							           text-sm font-bold hover:bg-[var(--card-background)] transition-colors">
+						</Button>
+						<Button variant="secondary" size="md" onClick={clearPage}>
 							{t("pages.pickPacks.resetButton")}
-						</button>
+						</Button>
 					</div>
-				</div>
+				</Panel>
 
 				{/* Pack grid */}
 				{totalNum > 0 && (
-					<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/70 backdrop-blur-md mb-4">
+					<Panel variant="surface" padding="md" className="mb-4">
 
 						{/* Status eyebrow */}
 						<div className="flex items-center gap-3 mb-5">
-							<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
-								包选择结果
-							</span>
+							<SectionEyebrow>包选择结果</SectionEyebrow>
 							<div className="flex-1 border-t border-[var(--border)]" />
 							<span className={`text-xs font-bold px-2.5 py-1 rounded-full transition-colors ${
 								results.length > 0
-									? "bg-[var(--text-muted)] text-white"
-									: "bg-[var(--card-background)] text-[var(--text-muted)]"
+									? "bg-[var(--accent)] text-[var(--accent-fg)]"
+									: "bg-[var(--surface-tint)] text-[var(--text-muted)]"
 							}`}>
 								{results.length > 0
 									? t("pickPacks.selectionStatus", { count: results.length })
@@ -242,7 +237,7 @@ export default function PickPacksV2() {
 												className="w-full h-full object-contain" />
 											{isSelected && (
 												<div className="absolute inset-0 flex items-center justify-center">
-													<div className="w-7 h-7 rounded-full bg-[var(--text-muted)] text-white
+													<div className="w-7 h-7 rounded-full bg-[var(--accent)] text-[var(--accent-fg)]
 													                flex items-center justify-center text-sm font-black
 													                shadow-lg">
 														✓
@@ -252,8 +247,8 @@ export default function PickPacksV2() {
 										</div>
 										<span className={`text-[11px] font-bold px-2 py-0.5 rounded-md transition-all duration-300 ${
 											isSelected
-												? "bg-[var(--text-muted)] text-white"
-												: "bg-[var(--card-background)] text-[var(--text-secondary)]"
+												? "bg-[var(--accent)] text-[var(--accent-fg)]"
+												: "bg-[var(--surface-tint)] text-[var(--text-secondary)]"
 										}`}>
 											{pack}
 										</span>
@@ -268,25 +263,23 @@ export default function PickPacksV2() {
 								<span className="text-xs font-bold text-[var(--text-muted)]">{t("pickPacks.selectedLabel")}</span>
 								{results.map((pack) => (
 									<span key={pack}
-										className="text-xs font-black px-2.5 py-1 rounded-full bg-[var(--text-muted)] text-white">
+										className="text-xs font-black px-2.5 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
 										{pack}
 									</span>
 								))}
 							</div>
 						)}
-					</div>
+					</Panel>
 				)}
 
 				{/* 小记（折叠） */}
-				<div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-white/70 backdrop-blur-md">
-					<div className="h-1 bg-[var(--primary)]" />
+				<Panel variant="surface" padding="none">
+					<div className="h-1 bg-[var(--accent)]" />
 					<button type="button"
 						onClick={() => setNoteOpen((v) => !v)}
 						className="w-full flex items-center justify-between px-5 py-4
-						           hover:bg-[var(--card-background)] transition-colors">
-						<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
-							背后的故事
-						</span>
+						           hover:bg-[var(--surface-tint)] transition-colors">
+						<SectionEyebrow>背后的故事</SectionEyebrow>
 						<span className={`text-[var(--text-muted)] transition-transform duration-200 text-sm ${noteOpen ? "rotate-180" : ""}`}>
 							▾
 						</span>
@@ -295,29 +288,29 @@ export default function PickPacksV2() {
 					{noteOpen && (
 						<div className="px-5 pb-5 border-t border-[var(--border)] flex flex-col gap-4 pt-4">
 
-							<div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--card-background)] border-l-4 border-[var(--primary)]">
+							<div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--surface-tint)] border-l-4 border-[var(--accent)]">
 								<img src={temari} alt="Temari" className="h-8 shrink-0" />
 								<p className="text-sm font-bold text-[var(--text)]">
 									这个随机开包器有什么特别的吗？
 								</p>
 							</div>
 
-							<div className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(224,92,92,0.08)] border-l-4 border-[var(--error)]">
+							<div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--danger-tint)] border-l-4 border-[var(--danger)]">
 								<img src={lilja} alt="Lilja" className="h-10 shrink-0" />
-								<p className="text-sm font-bold text-[var(--reset)] leading-relaxed">
+								<p className="text-sm font-bold text-[var(--danger-strong)] leading-relaxed">
 									完全没有！<br />
 									就是普通的随机数生成器，只不过我设定了一个和我有关的、会随着时间变化的种子
 								</p>
 							</div>
 
-							<div className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(166,206,182,0.1)] border-l-4 border-[var(--primary)]">
+							<div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--surface-tint)] border-l-4 border-[var(--accent)]">
 								<img src={temari} alt="Temari" className="h-8 shrink-0" />
 								<p className="text-sm font-bold text-[var(--text)]">
 									那我为什么应该用这个随机开包器？
 								</p>
 							</div>
 
-							<div className="p-4 rounded-xl bg-[rgba(118,15,16,0.05)] border border-[rgba(118,15,16,0.1)]">
+							<div className="p-4 rounded-xl bg-[var(--surface-tint)] border border-[var(--border)]">
 								<div className="flex items-start gap-3 mb-4">
 									<img src={lilja} alt="Lilja" className="h-10 shrink-0 mt-1" />
 									<p className="text-sm font-bold text-[var(--text)] leading-relaxed">
@@ -329,8 +322,8 @@ export default function PickPacksV2() {
 							</div>
 						</div>
 					)}
-				</div>
-			</div>
+				</Panel>
+			</PageShell>
 		</>
 	);
 }

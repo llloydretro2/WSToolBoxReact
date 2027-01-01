@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { Play } from "lucide-react";
+import { Panel, Button, SectionEyebrow } from "../ui";
 import { killRateColor } from "./stepHelpers.js";
 
 const LEVEL_THRESHOLDS = new Set([7, 14, 21]);
@@ -16,9 +17,9 @@ function DistributionSection({ total, t }) {
 	return (
 		<div className="border-t border-[var(--border)] pt-4 mt-2">
 			<div className="flex items-center gap-3 mb-4">
-				<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
+				<SectionEyebrow>
 					{t("damage.distribution")}
-				</span>
+				</SectionEyebrow>
 				<div className="flex-1 border-t border-[var(--border)]" />
 			</div>
 			<div className="overflow-x-auto mb-4">
@@ -35,7 +36,7 @@ function DistributionSection({ total, t }) {
 									width={BAR_W - 2}
 									height={barH}
 									rx={2}
-									style={{ fill: isT ? "var(--text-secondary)" : "var(--primary)" }}
+									style={{ fill: isT ? "var(--accent)" : "var(--idol)" }}
 								/>
 								<text
 									x={x + BAR_W / 2}
@@ -57,7 +58,7 @@ function DistributionSection({ total, t }) {
 						<div
 							key={k}
 							className={`flex items-center justify-between px-2 py-0.5 rounded text-[11px] ${
-								isT ? "bg-[var(--text-muted)] text-white font-bold" : "text-[var(--text)]"
+								isT ? "bg-[var(--accent)] text-[var(--accent-fg)] font-bold" : "text-[var(--text)]"
 							}`}>
 							<span>{t("damage.nCards").replace("{{n}}", String(k))}</span>
 							<span>{(p * 100).toFixed(1)}%</span>
@@ -74,19 +75,19 @@ DistributionSection.propTypes = {
 };
 
 export function SingleResultPanel({ result, killRate, t }) {
-	const killColor = killRate >= 50 ? "text-green-600" : killRate >= 20 ? "text-orange-500" : "text-red-500";
+	const killColor = killRateColor(killRate);
 	return (
-		<div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5">
-			<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] mb-4">
+		<Panel variant="surface" padding="md">
+			<SectionEyebrow className="block mb-4">
 				{t("damage.result")}
-			</p>
+			</SectionEyebrow>
 			<div className="grid grid-cols-2 gap-3 mb-4">
-				<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--card-background)]">
+				<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--surface-tint)]">
 					<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-2">{t("damage.killRate")}</p>
 					<p className={`text-5xl font-black leading-none ${killColor}`}>{killRate.toFixed(1)}%</p>
 					<p className="text-[10px] text-[var(--text-muted)] mt-2 leading-snug">{t("damage.killRateDesc")}</p>
 				</div>
-				<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--card-background)]">
+				<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--surface-tint)]">
 					<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-2">{t("damage.expectedDmg")}</p>
 					<p className="text-5xl font-black leading-none text-[var(--text)]">{result.total.mean.toFixed(2)}</p>
 					<p className="text-[10px] text-[var(--text-muted)] mt-2 leading-snug">{t("damage.expectedDmgUnit")}</p>
@@ -97,14 +98,14 @@ export function SingleResultPanel({ result, killRate, t }) {
 					{ label: t("damage.avgRefresh"), value: result.refresh.mean.toFixed(2) + " " + t("damage.unitTimes") },
 					{ label: t("damage.avgLevelUp"), value: result.levelUp.mean.toFixed(2) + " " + t("damage.unitTimes") },
 				].map(({ label, value }) => (
-					<div key={label} className="border border-[var(--border)] rounded-xl p-3 text-center bg-[var(--card-background)]">
+					<div key={label} className="border border-[var(--border)] rounded-xl p-3 text-center bg-[var(--surface-tint)]">
 						<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-1">{label}</p>
 						<p className="text-base font-bold text-[var(--text)]">{value}</p>
 					</div>
 				))}
 			</div>
 			<DistributionSection total={result.total} t={t} />
-		</div>
+		</Panel>
 	);
 }
 SingleResultPanel.propTypes = {
@@ -121,11 +122,11 @@ export function PermutationResultPanel({ results, t }) {
 	const gap = best.killRate - worst.killRate;
 
 	return (
-		<div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5">
+		<Panel variant="surface" padding="md">
 			<div className="flex items-center gap-3 mb-5">
-				<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
+				<SectionEyebrow>
 					{t("damage.perm.resultTitle")}
-				</span>
+				</SectionEyebrow>
 				<div className="flex-1 border-t border-[var(--border)]" />
 				<span className="text-[10px] text-[var(--text-muted)]">
 					{t("damage.perm.permCount").replace("{{n}}", String(results.length))}
@@ -133,17 +134,17 @@ export function PermutationResultPanel({ results, t }) {
 			</div>
 
 			<div className="mb-5">
-				<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] mb-2">
+				<SectionEyebrow className="block mb-2">
 					{t("damage.perm.best")}
-				</p>
+				</SectionEyebrow>
 				<p className="text-xl font-black text-[var(--text)] tracking-widest mb-3">{best.order.join(" → ")}</p>
 				<div className="grid grid-cols-2 gap-3">
-					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--card-background)]">
+					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--surface-tint)]">
 						<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-2">{t("damage.killRate")}</p>
 						<p className={`text-4xl font-black leading-none ${killRateColor(best.killRate)}`}>{best.killRate.toFixed(1)}%</p>
 						<p className="text-[10px] text-[var(--text-muted)] mt-2 leading-snug">{t("damage.killRateDesc")}</p>
 					</div>
-					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--card-background)]">
+					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--surface-tint)]">
 						<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-2">{t("damage.expectedDmg")}</p>
 						<p className="text-4xl font-black leading-none text-[var(--text)]">{best.meanClock.toFixed(2)}</p>
 						<p className="text-[10px] text-[var(--text-muted)] mt-2 leading-snug">{t("damage.expectedDmgUnit")}</p>
@@ -164,27 +165,30 @@ export function PermutationResultPanel({ results, t }) {
 						<div
 							key={r.order.join("→")}
 							className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-colors
-								${isBest ? "bg-[var(--text-muted)] border-[var(--text-muted)]" : "border-[var(--border)] bg-transparent hover:bg-[var(--card-background)]"}`}>
-							<span className={`text-[10px] font-black w-4 text-center shrink-0 ${isBest ? "text-white/60" : "text-[var(--text-muted)]"}`}>
+								${isBest
+									? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)]"
+									: "border-[var(--border)] bg-transparent hover:bg-[var(--surface-tint)]"
+								}`}>
+							<span className={`text-[10px] font-black w-4 text-center shrink-0 ${isBest ? "opacity-70" : "text-[var(--text-muted)]"}`}>
 								{i + 1}
 							</span>
-							<span className={`text-sm font-bold font-mono tracking-wide flex-1 ${isBest ? "text-white" : "text-[var(--text)]"}`}>
+							<span className={`text-sm font-bold font-mono tracking-wide flex-1 ${isBest ? "" : "text-[var(--text)]"}`}>
 								{r.order.join(" → ")}
 							</span>
-							<span className={`text-[11px] tabular-nums shrink-0 ${isBest ? "text-white/70" : "text-[var(--text-muted)]"}`}>
+							<span className={`text-[11px] tabular-nums shrink-0 ${isBest ? "opacity-80" : "text-[var(--text-muted)]"}`}>
 								{r.meanClock.toFixed(2)} {t("damage.unitCard")}
 							</span>
 							{!isBest && (
 								<span className="text-[11px] text-[var(--text-muted)] tabular-nums shrink-0">{diff.toFixed(1)}%</span>
 							)}
-							<span className={`text-base font-black tabular-nums shrink-0 ${isBest ? "text-white" : killRateColor(r.killRate)}`}>
+							<span className={`text-base font-black tabular-nums shrink-0 ${isBest ? "" : killRateColor(r.killRate)}`}>
 								{r.killRate.toFixed(1)}%
 							</span>
 						</div>
 					);
 				})}
 			</div>
-		</div>
+		</Panel>
 	);
 }
 PermutationResultPanel.propTypes = {
@@ -210,11 +214,11 @@ export function DPResultPanel({ resultData, t, onStartSession }) {
 	const displayed = showAll ? results : results.slice(0, SHOW_MAX);
 
 	return (
-		<div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5">
+		<Panel variant="surface" padding="md">
 			<div className="flex items-center gap-3 mb-5">
-				<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
+				<SectionEyebrow>
 					{t("damage.var.dpResultTitle")}
-				</span>
+				</SectionEyebrow>
 				<div className="flex-1 border-t border-[var(--border)]" />
 				<span className="text-[10px] text-[var(--text-muted)]">
 					{taskCount} {t("damage.var.tasks")} · DP
@@ -222,11 +226,11 @@ export function DPResultPanel({ resultData, t, onStartSession }) {
 			</div>
 
 			<div className="mb-5">
-				<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)] mb-2">
+				<SectionEyebrow className="block mb-2">
 					{t("damage.perm.best")}
-				</p>
+				</SectionEyebrow>
 				{fmtVars(best.varValues) && (
-					<p className="text-sm font-mono text-blue-600 font-bold mb-1">{fmtVars(best.varValues)}</p>
+					<p className="text-sm font-mono text-[var(--accent)] font-bold mb-1">{fmtVars(best.varValues)}</p>
 				)}
 				<p className="text-xl font-black text-[var(--text)] tracking-widest mb-1">
 					{best.order.join(" → ")}
@@ -237,12 +241,12 @@ export function DPResultPanel({ resultData, t, onStartSession }) {
 					{t("damage.var.pts")}
 				</p>
 				<div className="grid grid-cols-2 gap-3">
-					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--card-background)]">
+					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--surface-tint)]">
 						<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-2">{t("damage.killRate")}</p>
 						<p className={`text-4xl font-black leading-none ${killRateColor(best.optProb * 100)}`}>{(best.optProb * 100).toFixed(2)}%</p>
 						<p className="text-[10px] text-[var(--text-muted)] mt-2 leading-snug">{t("damage.var.dpExact")}</p>
 					</div>
-					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--card-background)]">
+					<div className="border border-[var(--border)] rounded-xl p-4 text-center bg-[var(--surface-tint)]">
 						<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-2">{t("damage.var.stateCount")}</p>
 						<p className="text-4xl font-black leading-none text-[var(--text)]">{best.stateCount.toLocaleString()}</p>
 						<p className="text-[10px] text-[var(--text-muted)] mt-2 leading-snug">{t("damage.var.dpStates")}</p>
@@ -264,21 +268,21 @@ export function DPResultPanel({ resultData, t, onStartSession }) {
 							key={`${fmtVars(r.varValues) ?? ""}-${r.order.join("")}`}
 							className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-colors
 								${isBest
-									? "bg-[var(--text-muted)] border-[var(--text-muted)]"
-									: "border-[var(--border)] bg-transparent hover:bg-[var(--card-background)]"
+									? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)]"
+									: "border-[var(--border)] bg-transparent hover:bg-[var(--surface-tint)]"
 								}`}>
-							<span className={`text-[10px] font-black w-4 text-center shrink-0 ${isBest ? "text-white/60" : "text-[var(--text-muted)]"}`}>
+							<span className={`text-[10px] font-black w-4 text-center shrink-0 ${isBest ? "opacity-70" : "text-[var(--text-muted)]"}`}>
 								{i + 1}
 							</span>
 							{fmtVars(r.varValues) && (
-								<span className={`text-[10px] font-mono shrink-0 ${isBest ? "text-blue-200" : "text-blue-500"}`}>
+								<span className={`text-[10px] font-mono shrink-0 ${isBest ? "opacity-85" : "text-[var(--accent)]"}`}>
 									{fmtVars(r.varValues)}
 								</span>
 							)}
-							<span className={`text-xs font-bold font-mono flex-1 ${isBest ? "text-white/80" : "text-[var(--text-secondary)]"}`}>
+							<span className={`text-xs font-bold font-mono flex-1 ${isBest ? "opacity-90" : "text-[var(--text-secondary)]"}`}>
 								{r.order.join("→")}
 							</span>
-							<span className={`text-[11px] tabular-nums shrink-0 ${isBest ? "text-white/70" : "text-[var(--text-muted)]"}`}>
+							<span className={`text-[11px] tabular-nums shrink-0 ${isBest ? "opacity-80" : "text-[var(--text-muted)]"}`}>
 								{t("damage.var.firstAttack")} {r.firstN}pt
 							</span>
 							{!isBest && (
@@ -286,7 +290,7 @@ export function DPResultPanel({ resultData, t, onStartSession }) {
 									{diff.toFixed(2)}%
 								</span>
 							)}
-							<span className={`text-sm font-black tabular-nums shrink-0 ${isBest ? "text-white" : killRateColor(r.optProb * 100)}`}>
+							<span className={`text-sm font-black tabular-nums shrink-0 ${isBest ? "" : killRateColor(r.optProb * 100)}`}>
 								{(r.optProb * 100).toFixed(2)}%
 							</span>
 						</div>
@@ -304,15 +308,15 @@ export function DPResultPanel({ resultData, t, onStartSession }) {
 			)}
 
 			{resultData.bestPolicy && (
-				<button
+				<Button
+					variant="secondary"
+					size="md"
 					onClick={onStartSession}
-					className="w-full mt-4 py-2.5 rounded-xl border-2 border-blue-400 text-blue-600
-					           text-sm font-bold hover:bg-blue-50 transition-colors flex items-center
-					           justify-center gap-2">
+					className="w-full mt-4 border-[var(--accent)] text-[var(--accent)]">
 					<Play size={14} />{t("damage.dp.session.start")}
-				</button>
+				</Button>
 			)}
-		</div>
+		</Panel>
 	);
 }
 DPResultPanel.propTypes = {

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { ChevronDown, Sparkles, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { useLocale } from "../../contexts/LocaleContext";
+import { Panel } from "../ui";
 import { TIER } from "../../utils/wsSimulator/rarityTiers.js";
 import ProductBoxArt from "./ProductBoxArt.jsx";
 
@@ -49,10 +50,10 @@ export default function SpecBadgeCard({
 	const chaseOneIn = effective.chaseChance > 0 ? Math.max(1, Math.round(1 / effective.chaseChance)) : 0;
 
 	return (
-		<div className="border border-[var(--border)] rounded-2xl p-4 sm:p-5 bg-white/75 backdrop-blur-md">
+		<Panel variant="surface" padding="md">
 			<div className="flex items-start gap-4">
 				{/* Real official Booster Box thumbnail */}
-				<div className="relative w-20 h-24 sm:w-24 sm:h-28 shrink-0 rounded-xl overflow-hidden shadow-md bg-gradient-to-b from-slate-100 to-slate-200 border border-[var(--border)] flex items-center justify-center p-1.5">
+				<div className="relative w-20 h-24 sm:w-24 sm:h-28 shrink-0 rounded-xl overflow-hidden shadow-md bg-[var(--surface-tint)] border border-[var(--border)] flex items-center justify-center p-1.5">
 					<ProductBoxArt
 						imageUrl={boxImageUrl}
 						productName={productName}
@@ -65,29 +66,29 @@ export default function SpecBadgeCard({
 				{/* Auto-detected spec readout */}
 				<div className="flex-1 min-w-0">
 					<div className="flex flex-wrap items-center gap-2 mb-2">
-						<span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-[var(--text)] text-[var(--background)]">
+						<span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-[var(--accent)] text-[var(--accent-fg)]">
 							<Sparkles size={10} />
 							{formatLabel}
 						</span>
 						{spec.releaseDate && (
-							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--card-background)] text-[var(--text-secondary)] border border-[var(--border)]">
+							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-tint)] text-[var(--text-secondary)] border border-[var(--border)]">
 								{spec.releaseDate}
 							</span>
 						)}
 						{spec.source === "override" && (
-							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--card-background)] text-[var(--text-secondary)] border border-[var(--border)]">
+							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-tint)] text-[var(--text-secondary)] border border-[var(--border)]">
 								{t("simulator.specVerified")}
 							</span>
 						)}
 						{hasOverrides && (
-							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+							<span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/35">
 								{t("simulator.specCustomActive")}
 							</span>
 						)}
 					</div>
 
 					<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--card-background)] border border-[var(--border)]">
+						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--surface-tint)] border border-[var(--border)]">
 							<p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
 								{t("simulator.specBoxLayout")}
 							</p>
@@ -95,7 +96,7 @@ export default function SpecBadgeCard({
 								{effective.packsPerBox} × {effective.cardsPerPack}
 							</p>
 						</div>
-						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--card-background)] border border-[var(--border)]">
+						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--surface-tint)] border border-[var(--border)]">
 							<p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
 								{t("simulator.specPerBoxHits")}
 							</p>
@@ -104,7 +105,7 @@ export default function SpecBadgeCard({
 								{effective.foilPerBox} {t("simulator.specFoilShort")}
 							</p>
 						</div>
-						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--card-background)] border border-[var(--border)]">
+						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--surface-tint)] border border-[var(--border)]">
 							<p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
 								{t("simulator.specSigOdds")}
 							</p>
@@ -114,7 +115,7 @@ export default function SpecBadgeCard({
 									: "—"}
 							</p>
 						</div>
-						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--card-background)] border border-[var(--border)]">
+						<div className="rounded-lg px-2.5 py-1.5 bg-[var(--surface-tint)] border border-[var(--border)]">
 							<p className="text-[9px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
 								{t("simulator.specChaseOdds")}
 							</p>
@@ -241,7 +242,7 @@ export default function SpecBadgeCard({
 					</div>
 				)}
 			</div>
-		</div>
+		</Panel>
 	);
 }
 

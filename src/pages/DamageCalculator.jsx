@@ -3,6 +3,7 @@ import { Plus, Play, Loader2 } from "lucide-react";
 import { simulate } from "../utils/wsDamage/simulator.js";
 import { buildSimpleDeck, makeCharacter } from "../utils/wsDamage/card.js";
 import { useLocale } from "../contexts/LocaleContext.jsx";
+import { PageShell, Panel, Button, SegmentedControl, SectionEyebrow } from "../components/ui";
 import { buildPolicySequence } from "../utils/wsDamage/dp.js";
 import { groupsToSpecSequence, groupsToLabelSequence } from "../utils/wsDamage/stepSpecBuilder.js";
 import {
@@ -309,7 +310,7 @@ export default function DamageCalculator() {
 	// ── Render ─────────────────────────────────────────────────────────────────
 
 	return (
-		<div className="max-w-3xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
+		<PageShell size="md">
 			{/* Title */}
 			<div className="mb-6">
 				<h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text)] leading-none mb-1">
@@ -319,27 +320,20 @@ export default function DamageCalculator() {
 			</div>
 
 			{/* Mode tabs */}
-			<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden mb-4">
-				{[
-					{ key: "permutation", label: t("damage.modePerm") },
-					{ key: "variable", label: t("damage.modeVar") },
-					{ key: "single", label: t("damage.modeSingle") },
-				].map(({ key, label }) => (
-					<button
-						key={key}
-						onClick={() => { setMode(key); setError(null); }}
-						className={`px-4 py-2 text-[11px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors
-							${mode === key
-								? "bg-[var(--text)] text-[var(--background)]"
-								: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"
-							}`}>
-						{label}
-					</button>
-				))}
-			</div>
+			<SegmentedControl
+				size="md"
+				value={mode}
+				onChange={(next) => { setMode(next); setError(null); }}
+				options={[
+					{ value: "permutation", label: t("damage.modePerm") },
+					{ value: "variable", label: t("damage.modeVar") },
+					{ value: "single", label: t("damage.modeSingle") },
+				]}
+				className="mb-4"
+			/>
 
 			{/* Opponent State */}
-			<div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md mb-4 overflow-hidden">
+			<Panel variant="surface" padding="none" className="mb-4">
 				<div className="grid grid-cols-1 sm:grid-cols-3">
 					<div className="px-4 py-3 flex flex-col gap-2">
 						<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("damage.deckState")}</p>
@@ -389,18 +383,18 @@ export default function DamageCalculator() {
 						</div>
 					</div>
 				</div>
-			</div>
+			</Panel>
 
 			{/* Single Mode */}
 			{mode === "single" && (
 				<>
-					<div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-5 mb-4">
+					<Panel variant="surface" padding="md" className="mb-4">
 						<div className="flex items-center justify-between mb-3">
-							<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">{t("damage.sequence")}</p>
+							<SectionEyebrow>{t("damage.sequence")}</SectionEyebrow>
 							{steps.length > 0 && (
 								<button
 									onClick={() => { setSteps([]); setResult(null); }}
-									className="text-[10px] text-[var(--text-muted)] hover:text-red-500 transition-colors font-medium">
+									className="text-[10px] text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors font-medium">
 									{t("damage.clearAll")}
 								</button>
 							)}
@@ -412,7 +406,7 @@ export default function DamageCalculator() {
 									onClick={() => addSingleStep(cfg.id)}
 									className="flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-full
 									           border border-[var(--border)] text-[var(--text-secondary)]
-									           hover:border-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
+									           hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors">
 									<Plus size={10} />{cfg.label}
 								</button>
 							))}
@@ -437,17 +431,16 @@ export default function DamageCalculator() {
 								))}
 							</div>
 						)}
-					</div>
+					</Panel>
 					<TrialsSelector value={trialsPerSim} onChange={setTrialsPerSim} t={t} />
-					<button
+					<Button
+						variant="primary"
+						size="lg"
 						onClick={runSimulation}
 						disabled={steps.length === 0 || running}
-						className="w-full py-3 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold
-						           hover:bg-[var(--text-secondary)] active:scale-95 transition-all shadow-sm
-						           disabled:opacity-40 disabled:cursor-not-allowed
-						           flex items-center justify-center gap-2 mb-4">
+						className="w-full mb-4">
 						{running ? <><Loader2 size={16} className="animate-spin" />{t("damage.calculating")}</> : <><Play size={16} />{t("damage.calculate")}</>}
-					</button>
+					</Button>
 					{result && <SingleResultPanel result={result} killRate={killRate} t={t} />}
 				</>
 			)}
@@ -479,32 +472,31 @@ export default function DamageCalculator() {
 							onClick={permCbs.addGroup}
 							className="w-full py-2 mb-4 rounded-xl border border-dashed border-[var(--border)]
 							           text-[11px] font-bold text-[var(--text-muted)]
-							           hover:border-[var(--text-muted)] hover:text-[var(--text)] transition-colors
+							           hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors
 							           flex items-center justify-center gap-1.5">
 							<Plus size={12} />{t("damage.perm.addGroup")}
 						</button>
 					)}
 					<TrialsSelector value={trialsPerSim} onChange={setTrialsPerSim} t={t} />
-					<button
+					<Button
+						variant="primary"
+						size="lg"
 						onClick={runPermutation}
 						disabled={activePermCnt === 0 || running}
-						className="w-full py-3 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold
-						           hover:bg-[var(--text-secondary)] active:scale-95 transition-all shadow-sm
-						           disabled:opacity-40 disabled:cursor-not-allowed
-						           flex items-center justify-center gap-2 mb-4">
+						className="w-full mb-4">
 						{running ? (
 							<><Loader2 size={16} className="animate-spin" />{t("damage.perm.analyzing")}</>
 						) : (
 							<>
 								<Play size={16} />{t("damage.perm.analyze")}
 								{permCnt > 1 && (
-									<span className="text-white/60 text-[11px] font-medium">
+									<span className="opacity-75 text-[11px] font-medium">
 										({t("damage.perm.permCount").replace("{{n}}", String(permCnt))})
 									</span>
 								)}
 							</>
 						)}
-					</button>
+					</Button>
 					{running && <ProgressBar progress={progress} />}
 					{permResult && <PermutationResultPanel results={permResult} t={t} />}
 				</>
@@ -540,69 +532,59 @@ export default function DamageCalculator() {
 							onClick={varCbs.addGroup}
 							className="w-full py-2 mb-4 rounded-xl border border-dashed border-[var(--border)]
 							           text-[11px] font-bold text-[var(--text-muted)]
-							           hover:border-[var(--text-muted)] hover:text-[var(--text)] transition-colors
+							           hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors
 							           flex items-center justify-center gap-1.5">
 							<Plus size={12} />{t("damage.perm.addGroup")}
 						</button>
 					)}
 
-					<div className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md p-4 mb-4 flex flex-col gap-3">
-						<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
-							{t("damage.var.optionsTitle")}
-						</p>
+					<Panel variant="surface" padding="sm" className="mb-4 flex flex-col gap-3">
+						<SectionEyebrow>{t("damage.var.optionsTitle")}</SectionEyebrow>
 						<p className="text-[10px] text-[var(--text-muted)] leading-snug">{t("damage.var.dpAutoHint")}</p>
 
 						<div className="flex items-center justify-between gap-3">
 							<span className="text-xs text-[var(--text-secondary)] shrink-0">{t("damage.var.permLabel")}</span>
-							<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-								{[
-									{ val: false, label: t("damage.var.enumPerm") },
-									{ val: true, label: t("damage.var.skipPerm") },
-								].map(({ val, label }) => (
-									<button
-										key={String(val)}
-										onClick={() => setSkipPermutation(val)}
-										className={`px-3 py-1.5 text-[11px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors
-											${skipPermutation === val
-												? "bg-[var(--text)] text-[var(--background)]"
-												: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"
-											}`}>
-										{label}
-									</button>
-								))}
-							</div>
+							<SegmentedControl
+								size="sm"
+								value={String(skipPermutation)}
+								onChange={(v) => setSkipPermutation(v === "true")}
+								options={[
+									{ value: "false", label: t("damage.var.enumPerm") },
+									{ value: "true", label: t("damage.var.skipPerm") },
+								]}
+								ariaLabel={t("damage.var.permLabel")}
+							/>
 						</div>
-					</div>
+					</Panel>
 
 					<div className="flex gap-2 mb-4">
-						<button
+						<Button
+							variant="primary"
+							size="lg"
 							onClick={runDPAnalysis}
 							disabled={activeVarCnt === 0 || running}
-							className="flex-1 py-3 rounded-xl bg-[var(--text-muted)] text-white text-sm font-bold
-							           hover:bg-[var(--text-secondary)] active:scale-95 transition-all shadow-sm
-							           disabled:opacity-40 disabled:cursor-not-allowed
-							           flex items-center justify-center gap-2">
+							className="flex-1">
 							{running ? (
 								<><Loader2 size={16} className="animate-spin" />{t("damage.var.analyzing")}</>
 							) : (
 								<>
 									<Play size={16} />{t("damage.var.analyze")}
 									{dpTaskCount > 1 && (
-										<span className="text-white/60 text-[11px] font-medium">
+										<span className="opacity-75 text-[11px] font-medium">
 											({dpTaskCount} {t("damage.var.tasks")})
 										</span>
 									)}
 								</>
 							)}
-						</button>
+						</Button>
 						{running && (
-							<button
+							<Button
+								variant="danger"
+								size="lg"
 								onClick={() => { cancelRef.current = true; }}
-								className="px-4 py-3 rounded-xl border border-[var(--border)] text-sm font-bold
-								           text-[var(--text)] hover:bg-red-50 hover:border-red-300 hover:text-red-600
-								           transition-colors shrink-0">
+								className="shrink-0">
 								{t("damage.var.cancel")}
-							</button>
+							</Button>
 						)}
 					</div>
 
@@ -624,10 +606,10 @@ export default function DamageCalculator() {
 			)}
 
 			{error && (
-				<div className="border border-red-200 rounded-xl p-3 bg-red-50 text-sm text-red-600 mb-4">
+				<div className="border border-[var(--danger)]/40 rounded-xl p-3 bg-[var(--danger-tint)] text-sm text-[var(--danger-strong)] mb-4">
 					{t("damage.calcError")}：{error}
 				</div>
 			)}
-		</div>
+		</PageShell>
 	);
 }

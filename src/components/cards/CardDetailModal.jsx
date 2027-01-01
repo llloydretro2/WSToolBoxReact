@@ -36,20 +36,20 @@ export default function CardDetailModal({
 
 	return (
 		<div
-			className="fixed inset-0 z-[9998] flex items-start justify-center bg-black/40 backdrop-blur-sm p-4 pt-16 overflow-y-auto"
+			className="fixed inset-0 z-[var(--z-modal)] flex items-start justify-center bg-black/50 backdrop-blur-sm p-4 pt-16 overflow-y-auto"
 			onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-			<div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden mb-8">
+			<div className="w-full max-w-xl bg-[var(--surface-elevated)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden mb-8">
 				{/* Header */}
-				<div className="px-5 py-4 bg-[var(--text-muted)] flex items-center justify-between">
+				<div className="px-5 py-4 bg-[var(--accent)] text-[var(--accent-fg)] flex items-center justify-between">
 					<div className="min-w-0 flex-1">
-						<p className="font-bold text-base text-white truncate">{card.name}</p>
+						<p className="font-bold text-base truncate">{card.name}</p>
 						{bilingual && card.zh_name && (
-							<p className="text-xs text-white/80 truncate">{card.zh_name}</p>
+							<p className="text-xs opacity-85 truncate">{card.zh_name}</p>
 						)}
 						{hasEn && showEn && card.en_name && (
-							<p className="text-xs text-white/75 truncate">{card.en_name}</p>
+							<p className="text-xs opacity-80 truncate">{card.en_name}</p>
 						)}
-						<p className="text-xs text-white/70">{card.cardno}</p>
+						<p className="text-xs opacity-75">{card.cardno}</p>
 					</div>
 					<div className="ml-3 shrink-0 flex items-center gap-2">
 						{hasEn && (
@@ -58,13 +58,13 @@ export default function CardDetailModal({
 								onClick={() => setShowEn((v) => !v)}
 								className={`px-2 py-1 rounded-full text-[10px] font-bold transition-colors border ${
 									showEn
-										? "bg-white text-[var(--text-muted)] border-white"
-										: "text-white/85 border-white/40 hover:bg-white/15"
+										? "bg-[var(--accent-fg)] text-[var(--accent)] border-transparent"
+										: "border-[var(--accent-fg)]/45 opacity-90 hover:opacity-100"
 								}`}>
 								{showEn ? t("enCardList.hideOfficialEn") : t("enCardList.showOfficialEn")}
 							</button>
 						)}
-						<button onClick={onClose} className="text-white/70 hover:text-white transition-colors">
+						<button onClick={onClose} className="opacity-75 hover:opacity-100 transition-opacity">
 							<X size={18} />
 						</button>
 					</div>
@@ -118,7 +118,7 @@ export default function CardDetailModal({
 									{ label: t("enCardList.statPower"), value: card.power != null ? card.power.toLocaleString() : "—" },
 									{ label: t("enCardList.statSoul"),  value: card.soul },
 								].map(({ label, value }) => (
-									<div key={label} className="border border-[var(--border)] rounded-lg p-2 bg-[var(--card-background)]">
+									<div key={label} className="border border-[var(--border)] rounded-lg p-2 bg-[var(--surface-tint)]">
 										<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)]">{label}</p>
 										<p className="text-sm font-bold text-[var(--text)]">{value ?? "—"}</p>
 									</div>
@@ -203,7 +203,7 @@ export default function CardDetailModal({
 
 					{/* Flavor */}
 					{card.flavor && (
-						<div className="border border-[var(--border)] rounded-xl p-3 bg-[var(--card-background)]">
+						<div className="border border-[var(--border)] rounded-xl p-3 bg-[var(--surface-tint)]">
 							<p className="text-[9px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-1">
 								{t("enCardList.labelFlavor")}
 							</p>
@@ -230,7 +230,7 @@ export default function CardDetailModal({
 									<button
 										key={rc.cardno}
 										onClick={() => onRelatedCardClick(rc)}
-										className="flex items-center gap-2 p-2 border border-[var(--border)] rounded-lg hover:bg-[var(--card-background)] transition-colors text-left w-full">
+										className="flex items-center gap-2 p-2 border border-[var(--border)] rounded-lg hover:bg-[var(--surface-tint)] transition-colors text-left w-full">
 										{rc.image_url && (
 											<img src={rc.image_url} alt={rc.name} className="w-10 h-14 object-contain rounded shrink-0" />
 										)}

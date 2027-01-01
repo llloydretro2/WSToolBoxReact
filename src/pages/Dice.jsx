@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import PropTypes from "prop-types";
 import { Plus, RotateCcw, Dices, Trash2 } from "lucide-react";
 import { useLocale } from "../contexts/LocaleContext";
+import { PageShell, Panel, Button, SectionEyebrow } from "../components/ui";
 
 const PRESET_SIDES = [4, 6, 8, 10, 12, 20, 100];
 
@@ -16,7 +17,7 @@ function Stepper({ value, onChange, min, max, label }) {
 					type="button"
 					onClick={() => onChange(Math.max(min, value - 1))}
 					className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)]
-					           hover:bg-[var(--card-background)] transition-colors text-lg font-bold">
+					           hover:bg-[var(--surface-tint)] transition-colors text-lg font-bold">
 					−
 				</button>
 				<span className="w-10 text-center text-sm font-black text-[var(--text)]">
@@ -26,7 +27,7 @@ function Stepper({ value, onChange, min, max, label }) {
 					type="button"
 					onClick={() => onChange(max ? Math.min(max, value + 1) : value + 1)}
 					className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)]
-					           hover:bg-[var(--card-background)] transition-colors text-lg font-bold">
+					           hover:bg-[var(--surface-tint)] transition-colors text-lg font-bold">
 					+
 				</button>
 			</div>
@@ -37,16 +38,16 @@ function Stepper({ value, onChange, min, max, label }) {
 function DiceRow({ input, index, onChange, onRemove, canRemove }) {
 	const { t } = useLocale();
 	return (
-		<div className="border border-[var(--border)] rounded-2xl p-4 bg-white/70 backdrop-blur-md flex flex-col gap-3">
+		<Panel variant="surface" padding="sm" className="flex flex-col gap-3">
 			<div className="flex items-center justify-between">
-				<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
+				<SectionEyebrow>
 					第 {index + 1} 组 · D{input.sides}
-				</span>
+				</SectionEyebrow>
 				{canRemove && (
 					<button
 						type="button"
 						onClick={onRemove}
-						className="text-[var(--text-muted)] hover:text-[var(--reset)] transition-colors">
+						className="text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors">
 						<Trash2 size={14} />
 					</button>
 				)}
@@ -61,8 +62,8 @@ function DiceRow({ input, index, onChange, onRemove, canRemove }) {
 						onClick={() => onChange("sides", s)}
 						className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors ${
 							input.sides === s
-								? "bg-[var(--text)] text-[var(--background)]"
-								: "border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--card-background)]"
+								? "bg-[var(--accent)] text-[var(--accent-fg)] border border-transparent"
+								: "border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--surface-tint)]"
 						}`}>
 						D{s}
 					</button>
@@ -85,7 +86,7 @@ function DiceRow({ input, index, onChange, onRemove, canRemove }) {
 					max={20}
 				/>
 			</div>
-		</div>
+		</Panel>
 	);
 }
 
@@ -95,8 +96,8 @@ function DiceResult({ value, isMax, multiDice }) {
 		<div
 			className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black border transition-colors ${
 				highlight
-					? "bg-[var(--text-muted)] text-white border-[var(--text-muted)]"
-					: "border-[var(--border)] text-[var(--text)] bg-white/60"
+					? "bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]"
+					: "border-[var(--border)] text-[var(--text)] bg-[var(--surface-solid)]"
 			}`}>
 			{value}
 		</div>
@@ -188,7 +189,7 @@ export default function DiceV2() {
 	const hasResults = flat.length > 0;
 
 	return (
-		<div className="max-w-3xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
+		<PageShell size="md">
 
 			{/* Title */}
 			<div className="mb-8">
@@ -214,38 +215,29 @@ export default function DiceV2() {
 
 			{/* Actions */}
 			<div className="flex gap-2 mb-8 flex-wrap">
-				<button
-					onClick={roll}
-					className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--text-muted)] text-white
-					           text-sm font-bold hover:bg-[var(--text-secondary)] transition-colors">
+				<Button variant="primary" size="md" onClick={roll}>
 					<Dices size={15} />
 					{t("dice.rollButton")}
-				</button>
-				<button
-					onClick={addDice}
-					className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)]
-					           text-[var(--text)] text-sm font-bold hover:bg-[var(--card-background)] transition-colors">
+				</Button>
+				<Button variant="secondary" size="md" onClick={addDice}>
 					<Plus size={14} />
 					{t("dice.addButton")}
-				</button>
-				<button
-					onClick={reset}
-					className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)]
-					           text-[var(--text-secondary)] text-sm font-bold hover:bg-[var(--card-background)] transition-colors ml-auto">
+				</Button>
+				<Button variant="secondary" size="md" onClick={reset} className="ml-auto">
 					<RotateCcw size={14} />
 					{t("dice.resetButton")}
-				</button>
+				</Button>
 			</div>
 
 			{/* Results */}
 			{hasResults && (
-				<div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-white/70 backdrop-blur-md">
+				<Panel variant="surface" padding="none">
 
 					{/* Header */}
 					<div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-3">
-						<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
+						<SectionEyebrow>
 							{t("dice.resultsTitle")}
-						</span>
+						</SectionEyebrow>
 						<div className="flex-1 border-t border-[var(--border)]" />
 						<span className="text-sm font-black text-[var(--text)]">{total}</span>
 						<span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wide">{t("dice.labelTotal")}</span>
@@ -257,9 +249,9 @@ export default function DiceV2() {
 							const max = Math.max(...rolls);
 							return (
 								<div key={idx}>
-									<p className="text-[10px] font-black tracking-widest uppercase text-[var(--text-muted)] mb-2">
+									<SectionEyebrow className="block mb-2">
 										第 {idx + 1} 组 · D{diceInputs[idx]?.sides ?? "?"}
-									</p>
+									</SectionEyebrow>
 									<div className="flex flex-wrap gap-2">
 										{rolls.map((val, ri) => (
 											<DiceResult
@@ -274,8 +266,8 @@ export default function DiceV2() {
 							);
 						})}
 					</div>
-				</div>
+				</Panel>
 			)}
-		</div>
+		</PageShell>
 	);
 }

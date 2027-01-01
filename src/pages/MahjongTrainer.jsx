@@ -16,13 +16,13 @@ import { computeScore } from "../utils/mahjong/scoring";
 const FEASIBILITY_ACHIEVED = 'achieved';
 
 const FEASIBILITY_CONFIG = {
-  [FEASIBILITY.CONFIRMED]: { label: { zh: '已确立', en: 'Confirmed' }, badgeCls: 'bg-[var(--text)] text-white',                                        borderColor: 'var(--text)' },
-  [FEASIBILITY_ACHIEVED]:  { label: { zh: '已达成', en: 'Achieved'  }, badgeCls: 'bg-[var(--text-secondary)] text-white',                              borderColor: 'var(--text-secondary)' },
-  [FEASIBILITY.HIGH]:      { label: { zh: '高可行', en: 'High'      }, badgeCls: 'bg-[var(--text-muted)] text-white',                                  borderColor: 'var(--text-muted)' },
-  [FEASIBILITY.MEDIUM]:    { label: { zh: '可行',   en: 'Medium'    }, badgeCls: 'bg-[var(--primary)] text-[var(--text)]',                             borderColor: 'var(--primary-hover)' },
-  [FEASIBILITY.LOW]:       { label: { zh: '较低',   en: 'Low'       }, badgeCls: 'bg-[var(--primary-light)] text-[var(--text)]',                       borderColor: 'var(--primary)' },
-  [FEASIBILITY.VERY_LOW]:  { label: { zh: '极低',   en: 'Very Low'  }, badgeCls: 'border border-[var(--border)] text-[var(--text)] bg-white/70',       borderColor: 'var(--border)' },
-  [FEASIBILITY.IMPOSSIBLE]:{ label: { zh: '不可能', en: 'Impossible' }, badgeCls: 'border border-[var(--border)] text-[var(--text)] bg-white/70',      borderColor: 'var(--border)' },
+  [FEASIBILITY.CONFIRMED]: { label: { zh: '已确立', en: 'Confirmed' }, badgeCls: 'bg-[var(--accent)] text-[var(--accent-fg)]',                                  borderColor: 'var(--accent)' },
+  [FEASIBILITY_ACHIEVED]:  { label: { zh: '已达成', en: 'Achieved'  }, badgeCls: 'bg-[var(--text)] text-[var(--bg)]',                                            borderColor: 'var(--text)' },
+  [FEASIBILITY.HIGH]:      { label: { zh: '高可行', en: 'High'      }, badgeCls: 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--border-strong)]', borderColor: 'var(--border-strong)' },
+  [FEASIBILITY.MEDIUM]:    { label: { zh: '可行',   en: 'Medium'    }, badgeCls: 'bg-[var(--surface-tint)] text-[var(--text)] border border-[var(--border)]',    borderColor: 'var(--border-strong)' },
+  [FEASIBILITY.LOW]:       { label: { zh: '较低',   en: 'Low'       }, badgeCls: 'bg-[var(--surface-tint)] text-[var(--text-secondary)] border border-[var(--border)]', borderColor: 'var(--border)' },
+  [FEASIBILITY.VERY_LOW]:  { label: { zh: '极低',   en: 'Very Low'  }, badgeCls: 'border border-[var(--border)] text-[var(--text-secondary)] bg-[var(--surface-tint)]', borderColor: 'var(--border)' },
+  [FEASIBILITY.IMPOSSIBLE]:{ label: { zh: '不可能', en: 'Impossible' }, badgeCls: 'border border-[var(--border)] text-[var(--text-muted)] bg-[var(--surface-tint)]',     borderColor: 'var(--border)' },
 };
 
 const FEASIBILITY_ORDER = [
@@ -89,7 +89,7 @@ function FeasibilityChip({ feasibility, locale }) {
 
 function HanDisplay({ han, isOpen, locale }) {
   if (han.closed === 'yakuman') {
-    return <Pill className="bg-[var(--text)] text-white">{locale === 'zh' ? '役满' : 'Yakuman'}</Pill>;
+    return <Pill className="bg-[var(--accent)] text-[var(--accent-fg)]">{locale === 'zh' ? '役满' : 'Yakuman'}</Pill>;
   }
   const v = isOpen
     ? (han.open != null
@@ -209,7 +209,7 @@ const FixedHandBar = React.memo(function FixedHandBar({ concealedTiles, openMeld
           <div className="flex-1" />
           <button
             onClick={onClearAll}
-            className="text-[11px] font-bold px-3 py-1 rounded-full bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)] transition-colors shrink-0"
+            className="text-[11px] font-bold px-3 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors shrink-0"
           >
             {locale === 'zh' ? '清空' : 'Clear'}
           </button>
@@ -268,7 +268,7 @@ const RouteCard = React.memo(function RouteCard({ route, isOpen, locale }) {
       {/* Header — always visible */}
       <div
         onClick={() => hasDetail && setOpen((v) => !v)}
-        className={`p-4 ${hasDetail ? 'cursor-pointer hover:bg-white/5 active:bg-white/10' : ''} select-none`}
+        className={`p-4 ${hasDetail ? 'cursor-pointer hover:bg-[var(--surface-tint)] active:opacity-90' : ''} select-none`}
       >
         {/* Name row */}
         <div className="flex items-start gap-2 flex-wrap mb-1">
@@ -373,7 +373,7 @@ const ResultsSummary = React.memo(function ResultsSummary({ vm, locale }) {
           </span>
           <div className="flex flex-wrap gap-1">
             {achievedRoutes.map((r) => (
-              <Pill key={r.id} className="bg-[var(--text)] text-white">
+              <Pill key={r.id} className="bg-[var(--accent)] text-[var(--accent-fg)]">
                 {locale === 'zh' ? r.nameZh : r.nameEn}
               </Pill>
             ))}
@@ -405,7 +405,7 @@ const CompletedPanel = React.memo(function CompletedPanel({ vm, locale, scoreRes
           </p>
           <div className="flex flex-wrap gap-1.5 mb-4">
             {achievedRoutes.map((r) => (
-              <Pill key={r.id} className="bg-[var(--text)] text-white text-xs px-2.5 py-1">
+              <Pill key={r.id} className="bg-[var(--accent)] text-[var(--accent-fg)] text-xs px-2.5 py-1">
                 {locale === 'zh' ? r.nameZh : r.nameEn}
               </Pill>
             ))}
@@ -555,7 +555,7 @@ const ToggleGroup = React.memo(function ToggleGroup({ options, value, onChange, 
             key={opt.value}
             onClick={() => onChange(opt.value)}
             className={`px-3 py-1 text-[11px] font-bold transition-colors border-r border-[var(--border)] last:border-r-0
-              ${active ? 'bg-[var(--text)] text-white' : 'bg-transparent text-[var(--text)] hover:bg-white/5'}`}
+              ${active ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'bg-transparent text-[var(--text)] hover:bg-[var(--surface-tint)]'}`}
           >
             {locale === 'zh' ? opt.zh : opt.en}
           </button>
@@ -572,9 +572,9 @@ const ToggleSwitch = React.memo(function ToggleSwitch({ checked, onChange, label
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative w-8 h-[18px] rounded-full transition-colors shrink-0 ${checked ? 'bg-[var(--text)]' : 'bg-[var(--primary-hover)]'}`}
+        className={`relative w-8 h-[18px] rounded-full transition-colors shrink-0 ${checked ? 'bg-[var(--accent)]' : 'bg-[var(--border-strong)]'}`}
       >
-        <span className={`absolute top-[1px] left-[1px] w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${checked ? 'translate-x-[14px]' : ''}`} />
+        <span className={`absolute top-[1px] left-[1px] w-4 h-4 bg-[var(--surface-solid)] rounded-full shadow-sm transition-transform ${checked ? 'translate-x-[14px]' : ''}`} />
       </button>
       <span className="text-[11px] text-[var(--text)] whitespace-nowrap">{label}</span>
     </label>
@@ -795,7 +795,7 @@ function MahjongTrainer() {
             <div className="flex gap-2">
               <button
                 onClick={handleAnalyze}
-                className="flex-1 py-3 bg-[var(--text)] text-white text-sm font-bold rounded-xl hover:bg-[var(--text-secondary)] active:bg-[var(--text-muted)] transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-3 bg-[var(--accent)] text-[var(--accent-fg)] text-sm font-bold rounded-xl hover:bg-[var(--accent-hover)] transition-colors flex items-center justify-center gap-2"
               >
                 <Search size={14} />
                 {t('mahjong.analyzeButton')}
@@ -853,7 +853,7 @@ function MahjongTrainer() {
 
       {/* Tile warning toast */}
       {tileWarning && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[var(--text)] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xl whitespace-nowrap">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[var(--z-toast)] bg-[var(--text)] text-[var(--bg)] px-4 py-2 rounded-xl text-xs font-bold shadow-xl whitespace-nowrap">
           {tileWarning}
         </div>
       )}
@@ -862,7 +862,7 @@ function MahjongTrainer() {
       <button
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label={locale === 'zh' ? '返回顶部' : 'Back to top'}
-        className="fixed bottom-5 right-4 sm:bottom-7 sm:right-7 z-40 w-9 h-9 rounded-full bg-[var(--primary-hover)] text-[var(--text)] flex items-center justify-center hover:bg-[var(--primary-hover)] transition-colors"
+        className="fixed bottom-5 right-4 sm:bottom-7 sm:right-7 z-[var(--z-nav)] w-9 h-9 rounded-full bg-[var(--accent-soft)] border border-[var(--border-strong)] text-[var(--accent)] flex items-center justify-center hover:bg-[var(--nav-active)] transition-colors"
       >
         <ArrowUp size={15} />
       </button>

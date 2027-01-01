@@ -31,7 +31,7 @@ const TagsPanel = ({ tags, onCreateTag, onRenameTag, onDeleteTag, t }) => {
 	};
 
 	return (
-		<div className="mt-3 border border-[var(--border)] rounded-2xl p-4 bg-white/70 backdrop-blur-md">
+		<div className="mt-3 border border-[var(--border)] rounded-2xl p-4 bg-[var(--surface)] backdrop-blur-md">
 			<div className="flex items-center gap-3 mb-3">
 				<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
 					{t("record.tags.panelTitle")}
@@ -46,12 +46,12 @@ const TagsPanel = ({ tags, onCreateTag, onRenameTag, onDeleteTag, t }) => {
 					onChange={(e) => setNewTagInput(e.target.value)}
 					onKeyDown={(e) => e.key === "Enter" && handleCreate()}
 					placeholder={t("record.tags.inputPlaceholder")}
-					className="flex-1 bg-transparent border border-[var(--border)] rounded-lg px-3 py-1.5 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
+					className="flex-1 bg-transparent border border-[var(--border)] rounded-lg px-3 py-1.5 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
 				/>
 				<button
 					onClick={handleCreate}
 					disabled={!newTagInput.trim()}
-					className="px-3 py-1.5 rounded-lg bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+					className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
 					<Plus size={14} />
 				</button>
 			</div>
@@ -95,7 +95,7 @@ const TagsPanel = ({ tags, onCreateTag, onRenameTag, onDeleteTag, t }) => {
 							) : (
 								<>
 									<button onClick={() => { setEditingTag(tag); setEditingTagValue(tag); setDeletingTag(null); }} className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"><Pencil size={13} /></button>
-									<button onClick={() => { setDeletingTag(tag); setEditingTag(null); }} className="text-[var(--text-muted)] hover:text-[var(--reset)] transition-colors"><Trash2 size={13} /></button>
+									<button onClick={() => { setDeletingTag(tag); setEditingTag(null); }} className="text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors"><Trash2 size={13} /></button>
 								</>
 							)}
 						</div>

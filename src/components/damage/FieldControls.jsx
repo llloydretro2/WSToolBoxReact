@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import { ChevronDown } from "lucide-react";
+import { SegmentedControl } from "../ui";
 
 // ── StateField — compact label + input cell for opponent state grid ───────────
 
@@ -67,7 +68,7 @@ export function NumInput({ value, onChange, min = 0, max = 99, variables = [] })
 				onKeyDown={(e) => { if (e.key === "Enter") commit(e.target.value); }}
 				className="w-full border border-solid border-[var(--border)] rounded-lg px-2 py-1.5
 				           text-sm text-[var(--text)] bg-transparent focus:outline-none
-				           focus:border-[var(--text-muted)] transition-colors text-center"
+				           focus:border-[var(--accent)] transition-colors text-center"
 			/>
 		);
 	}
@@ -84,12 +85,11 @@ export function NumInput({ value, onChange, min = 0, max = 99, variables = [] })
 					onKeyDown={(e) => { if (e.key === "Enter") commit(e.target.value); }}
 					className="flex-1 min-w-0 border border-solid border-[var(--border)] rounded-lg px-2 py-1.5
 					           text-sm text-[var(--text)] bg-transparent focus:outline-none
-					           focus:border-[var(--text-muted)] transition-colors text-center"
+					           focus:border-[var(--accent)] transition-colors text-center"
 				/>
 			) : (
 				<div
-					className="flex-1 min-w-0 text-center text-sm font-black rounded-lg px-2 py-1.5"
-					style={{ backgroundColor: "var(--text-muted)", color: "white" }}>
+					className="flex-1 min-w-0 text-center text-sm font-black rounded-lg px-2 py-1.5 bg-[var(--accent)] text-[var(--accent-fg)]">
 					{value}
 				</div>
 			)}
@@ -150,10 +150,10 @@ export function VarDropdown({ selected, variables, onSelect }) {
 				onClick={handleToggle}
 				className={`inline-flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-md border transition-colors leading-none
 					${isDp
-						? "bg-blue-500 text-white border-blue-500"
+						? "bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)]"
 						: isVar
-							? "bg-[var(--text-muted)] text-white border-[var(--text-muted)]"
-							: "text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--text-muted)] hover:text-[var(--text-secondary)]"
+							? "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--border-strong)]"
+							: "text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
 					}`}>
 				{label}
 				<ChevronDown size={7} className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
@@ -162,15 +162,22 @@ export function VarDropdown({ selected, variables, onSelect }) {
 			{open && createPortal(
 				<div
 					ref={panelRef}
-					style={{ position: "fixed", top: dropPos.top, left: dropPos.left, zIndex: 9999 }}
-					className="bg-white border border-[var(--border)] rounded-xl shadow-lg p-1 flex flex-col gap-0.5 min-w-[52px]">
+					style={{
+						position: "fixed",
+						top: dropPos.top,
+						left: dropPos.left,
+						background: "var(--dropdown-bg)",
+						backdropFilter: "blur(20px)",
+						WebkitBackdropFilter: "blur(20px)",
+					}}
+					className="z-[var(--z-dropdown)] border border-[var(--border)] rounded-xl shadow-xl p-1 flex flex-col gap-0.5 min-w-[52px]">
 					<button
 						type="button"
 						onClick={() => { onSelect(null); setOpen(false); }}
 						className={`text-[10px] font-bold px-2 py-1 rounded-lg text-center transition-colors
 							${!selected
-								? "bg-[var(--text-muted)] text-white"
-								: "text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+								? "bg-[var(--accent)] text-[var(--accent-fg)]"
+								: "text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 							}`}>
 						固定
 					</button>
@@ -184,8 +191,8 @@ export function VarDropdown({ selected, variables, onSelect }) {
 								onClick={() => { onSelect(name); setOpen(false); }}
 								className={`text-[10px] font-black px-2 py-1 rounded-lg text-center transition-colors
 									${isActive
-										? name === "dp" ? "bg-blue-500 text-white" : "bg-[var(--text-muted)] text-white"
-										: "text-[var(--text)] hover:bg-[var(--card-background)]"
+										? "bg-[var(--accent)] text-[var(--accent-fg)]"
+										: "text-[var(--text)] hover:bg-[var(--surface-tint)]"
 									}`}>
 								{display}
 							</button>
@@ -233,7 +240,7 @@ export function StepInput({
 						type="button"
 						onClick={() => onChange(Math.max(min, Number(value) - 1))}
 						disabled={Number(value) <= min}
-						className="px-1.5 py-1 text-[var(--text-muted)] hover:bg-[var(--card-background)] hover:text-[var(--text)] transition-colors disabled:opacity-30 text-xs leading-none select-none">
+						className="px-1.5 py-1 text-[var(--text-muted)] hover:bg-[var(--surface-tint)] hover:text-[var(--text)] transition-colors disabled:opacity-30 text-xs leading-none select-none">
 						−
 					</button>
 					<input
@@ -249,7 +256,7 @@ export function StepInput({
 						type="button"
 						onClick={() => onChange(Math.min(max, Number(value) + 1))}
 						disabled={Number(value) >= max}
-						className="px-1.5 py-1 text-[var(--text-muted)] hover:bg-[var(--card-background)] hover:text-[var(--text)] transition-colors disabled:opacity-30 text-xs leading-none select-none">
+						className="px-1.5 py-1 text-[var(--text-muted)] hover:bg-[var(--surface-tint)] hover:text-[var(--text)] transition-colors disabled:opacity-30 text-xs leading-none select-none">
 						+
 					</button>
 				</div>
@@ -264,7 +271,7 @@ export function StepInput({
 						max={nMax ?? max}
 						onChange={(e) => commitRange(e.target.value, onChangeNMin ?? (() => {}), 1, nMax ?? max)}
 						className="w-11 text-xs text-center border border-[var(--border)] rounded px-1 py-0.5
-						           text-[var(--text)] bg-transparent focus:outline-none focus:border-blue-400"
+						           text-[var(--text)] bg-transparent focus:outline-none focus:border-[var(--accent)]"
 					/>
 					<span className="text-[10px] text-[var(--text-muted)]">~</span>
 					<input
@@ -274,7 +281,7 @@ export function StepInput({
 						max={max}
 						onChange={(e) => commitRange(e.target.value, onChangeNMax ?? (() => {}), nMin ?? 1, max)}
 						className="w-11 text-xs text-center border border-[var(--border)] rounded px-1 py-0.5
-						           text-[var(--text)] bg-transparent focus:outline-none focus:border-blue-400"
+						           text-[var(--text)] bg-transparent focus:outline-none focus:border-[var(--accent)]"
 					/>
 				</div>
 			)}
@@ -302,29 +309,22 @@ StepInput.propTypes = {
 };
 
 export function TrialsSelector({ value, onChange, t }) {
+	const keyVal = value === null ? "auto" : String(value);
 	return (
 		<div className="flex items-center justify-between mb-3">
 			<span className="text-xs text-[var(--text-secondary)]">{t("damage.var.trialsLabel")}</span>
-			<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-				{[
-					{ val: null, label: t("damage.var.trialsAuto") },
-					{ val: 10_000, label: "1万" },
-					{ val: 50_000, label: "5万" },
-					{ val: 100_000, label: "10万" },
-				].map(({ val, label }) => (
-					<button
-						key={String(val)}
-						type="button"
-						onClick={() => onChange(val)}
-						className={`px-3 py-1.5 text-[11px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors
-							${value === val
-								? "bg-[var(--text)] text-[var(--background)]"
-								: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"
-							}`}>
-						{label}
-					</button>
-				))}
-			</div>
+			<SegmentedControl
+				size="sm"
+				value={keyVal}
+				onChange={(k) => onChange(k === "auto" ? null : Number(k))}
+				options={[
+					{ value: "auto", label: t("damage.var.trialsAuto") },
+					{ value: "10000", label: "1万" },
+					{ value: "50000", label: "5万" },
+					{ value: "100000", label: "10万" },
+				]}
+				ariaLabel={t("damage.var.trialsLabel")}
+			/>
 		</div>
 	);
 }
@@ -339,7 +339,7 @@ export function ProgressBar({ progress, eta, t }) {
 		<div className="mb-4">
 			<div className="w-full h-1.5 bg-[var(--border)] rounded-full overflow-hidden">
 				<div
-					className="h-full bg-[var(--text-muted)] rounded-full transition-[width] duration-200 ease-out"
+					className="h-full bg-[var(--accent)] rounded-full transition-[width] duration-200 ease-out"
 					style={{ width: `${progress}%` }}
 				/>
 			</div>

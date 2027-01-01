@@ -12,7 +12,7 @@ export function permutations(arr) {
 }
 
 export function killRateColor(rate) {
-	return rate >= 50 ? "text-green-600" : rate >= 20 ? "text-orange-500" : "text-red-500";
+	return rate >= 50 ? "text-[var(--success-strong)]" : rate >= 20 ? "text-amber-500" : "text-[var(--danger-strong)]";
 }
 
 export function factorialOf(n) {
@@ -20,12 +20,12 @@ export function factorialOf(n) {
 }
 
 export const GROUP_LABELS = ["A", "B", "C", "D", "E"];
-export const GROUP_COLORS = ["#52675a", "#3b82f6", "#e11d48", "#7c3aed", "#ea580c"];
+export const GROUP_COLORS = ["#16a34a", "#3b82f6", "#e11d48", "#7c3aed", "#ea580c"];
 
 // ── Step type definitions ──────────────────────────────────────────────────────
 
 export const STEP_TYPE_DEFS = [
-	{ id: "direct",            badgeColor: "#52675a", defaults: { n: 2 } },
+	{ id: "direct",            badgeColor: "#16a34a", defaults: { n: 2 } },
 	{ id: "cancel",            badgeColor: "#3b82f6", defaults: { n: 2, m: 1, times: 1 } },
 	{ id: "bottom_flip",       badgeColor: "#e11d48", defaults: { n: 4, perClimax: 1, dmg: 1, times: 1 } },
 	{ id: "bottom_flip_any",   badgeColor: "#db2777", defaults: { n: 4, dmg: 2 } },

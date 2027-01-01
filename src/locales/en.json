@@ -26,7 +26,8 @@
     "cnCardSearch": "CN Card Search",
     "damage": "Damage Calculator",
     "damageDP": "DP Optimizer",
-    "cardMaker": "Card Maker"
+    "cardMaker": "Card Maker",
+    "deckImage": "Deck Image"
   },
   "common": {
     "language": {
@@ -45,7 +46,9 @@
     "clickAvatarHint": "Click avatar for menu",
     "login": "Log in",
     "logout": "Sign out",
-    "loginPrompt": "Please log in before editing decks"
+    "loginPrompt": "Please log in before editing decks",
+    "themeToDark": "Switch to dark mode",
+    "themeToLight": "Switch to light mode"
   },
   "pages": {
     "home": {
@@ -1041,5 +1044,63 @@
       "changeSet": "Change Set"
     },
     "quickBoxPacks": "1 Box ({{n}})"
+  },
+  "deckImage": {
+    "title": "Deck Image Generator",
+    "subtitle": "Paste a WS decklist to generate a crisp shareable poster ready for desktop download or mobile saving.",
+    "inputLabel": "Decklist",
+    "langLabel": "Card Language",
+    "placeholder": "One card per line. Supported formats:\nPRS/S138-040\n4x PRS/S138-040\nPRS/S138-040 x4",
+    "fillSample": "Load Sample",
+    "clear": "Clear",
+    "parsedSummary": "{{total}} cards · {{unique}} unique",
+    "invalidLines": "Skipped {{count}} unrecognized line(s)",
+    "generate": "Generate Poster",
+    "fetching": "Fetching card data…",
+    "rendering": "Rendering poster ({{loaded}}/{{total}})…",
+    "fetchFailed": "Failed to fetch card data. Please try again.",
+    "exportFailed": "Failed to export image. Please try again.",
+    "copyFailed": "Copy failed — your browser may not support image clipboard.",
+    "missingCards": "{{count}} card(s) not found in database (rendered as placeholders):",
+    "optionsTitle": "Poster Style",
+    "deckTitleLabel": "Deck Title",
+    "deckTitlePlaceholder": "Leave blank to use main series name",
+    "subtitleLabel": "Subtitle / Author (optional)",
+    "subtitlePlaceholder": "e.g. 2026 Regional Top 4 · @Amon",
+    "themeLabel": "Theme",
+    "themes": {
+      "obsidian": "Obsidian",
+      "gallery": "Gallery",
+      "prism": "Prism"
+    },
+    "layoutLabel": "Layout",
+    "layouts": {
+      "compact": "Compact",
+      "spread": "Spread"
+    },
+    "columnsLabel": "Columns",
+    "columnsAuto": "Auto",
+    "sortLabel": "Sort Order",
+    "sorts": {
+      "standard": "Level / Color",
+      "input": "Input Order"
+    },
+    "separateClimax": "Separate CX Row",
+    "showCardNo": "Show Card No.",
+    "savePng": "Save PNG",
+    "saveJpg": "Download JPG",
+    "share": "Share / Save",
+    "copyImage": "Copy Image",
+    "copied": "Copied",
+    "longPressHint": "On mobile, you can also long-press the poster to save it to Photos.",
+    "emptyTitle": "No Deck Poster Yet",
+    "emptyDesc": "Paste a WS decklist on the left, or load the sample deck below to generate a poster.",
+    "colors": {
+      "yellow": "Yellow",
+      "green": "Green",
+      "red": "Red",
+      "blue": "Blue",
+      "purple": "Purple"
+    }
   }
 }

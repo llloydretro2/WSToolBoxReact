@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { ChevronDown, RotateCcw, Sparkles } from "lucide-react";
 import { useLocale } from "../../contexts/LocaleContext";
+import { Panel, SegmentedControl, SectionEyebrow } from "../ui";
 import { TIER, getTierMeta } from "../../utils/wsSimulator/rarityTiers.js";
 import { HoloCard, RarityBadge } from "./RarityEffects.jsx";
 
@@ -118,29 +119,20 @@ export default function PullSummary({ result, onSelectCard, onOpenAgain, onReset
 			</div>
 
 			{/* Full Pulls Switcher */}
-			<div className="border border-[var(--border)] rounded-2xl p-5 bg-white/75 backdrop-blur-md">
+			<Panel variant="surface" padding="md">
 				<div className="flex items-center justify-between gap-3 mb-4">
-					<span className="text-[10px] font-black tracking-widest uppercase text-[var(--text-secondary)]">
+					<SectionEyebrow>
 						{t("pages.simulator.rarityDisplay")}
-					</span>
-					<div className="inline-flex border border-[var(--border)] rounded-lg overflow-hidden">
-						{[
-							{ key: "rarity", label: t("simulator.summary.byRarity") },
-							{ key: "pack", label: t("simulator.summary.byPack") },
-						].map((tab) => (
-							<button
-								key={tab.key}
-								type="button"
-								onClick={() => setViewMode(tab.key)}
-								className={`px-3 py-1 text-[10px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${
-									viewMode === tab.key
-										? "bg-[var(--text)] text-[var(--background)]"
-										: "text-[var(--text)] hover:bg-[var(--card-background)]"
-								}`}>
-								{tab.label}
-							</button>
-						))}
-					</div>
+					</SectionEyebrow>
+					<SegmentedControl
+						size="sm"
+						value={viewMode}
+						onChange={setViewMode}
+						options={[
+							{ value: "rarity", label: t("simulator.summary.byRarity") },
+							{ value: "pack", label: t("simulator.summary.byPack") },
+						]}
+					/>
 				</div>
 
 				{viewMode === "rarity" ? (
@@ -201,7 +193,7 @@ export default function PullSummary({ result, onSelectCard, onOpenAgain, onReset
 								return (
 									<div
 										key={`${pack.boxIndex}-${pack.packIndex}`}
-										className="border border-[var(--border)] rounded-xl p-3 bg-white/70">
+										className="border border-[var(--border)] rounded-xl p-3 bg-[var(--surface-tint)]">
 										<div className="flex items-center justify-between mb-2">
 											<p className="text-xs font-black text-[var(--text)]">
 												{t("pages.simulator.packNumber", { number: idx + 1 })}
@@ -237,7 +229,7 @@ export default function PullSummary({ result, onSelectCard, onOpenAgain, onReset
 						</div>
 					</div>
 				)}
-			</div>
+			</Panel>
 		</div>
 	);
 }

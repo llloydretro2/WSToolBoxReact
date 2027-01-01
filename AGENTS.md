@@ -15,11 +15,12 @@ npm run dev              # Dev server on :3000 (proxies /api and /audios → loc
 npm run build            # Production build → dist/
 npm run preview          # Preview dist/
 npm run lint             # ESLint (must pass with 0 errors)
-npm test                 # Run all suites (record + mahjong + wsDamage + wsSimulator)
+npm test                 # Run all suites (record + mahjong + wsDamage + wsSimulator + wsDeckImage)
 npm run test:record      # tests/record/{test-recordDraft,test-recordCsv,test-recordStats}.js
 npm run test:mahjong     # Core + yaku + optional Python ukeire validation
 npm run test:damage      # tests/wsDamage/{test-engine,test-cross-validation}.js
 npm run test:simulator   # tests/wsSimulator/test-simulator.js
+npm run test:deckImage   # tests/wsDeckImage/test-deckImage.js
 ```
 
 Override backend in dev with `VITE_BACKEND_URL` in `.env.local` (production default: `https://api.cardtoolbox.org`).
@@ -49,11 +50,12 @@ WSToolBoxFrontend/
 │   ├── data/pinnedMessage.md # Home pinned notice (loaded as raw markdown)
 │   ├── components/           # NavBar, PageTransition, ProtectedRoute, LazyImage + cards/, damage/, home/, mahjong/, record/, simulator/
 │   ├── pages/                # Route-level page components
-│   └── utils/                # api.js, record{Csv,Draft,MatrixPng,Stats}.js + mahjong/, wsCardMaker/, wsDamage/, wsSimulator/
+│   └── utils/                # api.js, record{Csv,Draft,MatrixPng,Stats}.js + mahjong/, wsCardMaker/, wsDamage/, wsDeckImage/, wsSimulator/
 ├── tests/
 │   ├── mahjong/              # Shanten/agari/ukeire/yaku/yakuman/fu/scoring tests & Python cross-checks
 │   ├── record/               # recordDraft & recordCsv tests
 │   ├── wsDamage/             # Engine tests, cross-validation runner, and fixtures/
+│   ├── wsDeckImage/          # Deck code parser, stats, trigger mapping & sorter tests
 │   └── wsSimulator/          # Rarity tiers, product specs & pack engine tests
 └── docs/
     ├── architecture.md       # Feature architecture & key engineering caveats

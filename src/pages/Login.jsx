@@ -5,6 +5,7 @@ import { User, Lock, Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useLocale } from "../contexts/LocaleContext";
 import { apiRequest } from "../utils/api.js";
+import { Panel, Button } from "../components/ui";
 
 // ── Toast ──────────────────────────────────────────────────────────────────────
 
@@ -18,11 +19,11 @@ function Toast({ message, severity, onClose }) {
 	if (!message) return null;
 
 	const colors = severity === "success"
-		? "bg-[#52b788] text-white"
-		: "bg-[#e05c5c] text-white";
+		? "bg-[var(--success)] text-white"
+		: "bg-[var(--danger)] text-white";
 
 	return (
-		<div className={`fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3
+		<div className={`fixed top-6 left-1/2 -translate-x-1/2 z-[var(--z-toast)] flex items-center gap-3
 		                 px-5 py-3 rounded-2xl shadow-xl text-sm font-bold ${colors}
 		                 animate-[fade-in_0.2s_ease]`}>
 			{message}
@@ -90,15 +91,15 @@ export default function LoginPage() {
 
 			<div className="min-h-full flex items-center justify-center p-4">
 				<div className="w-full max-w-sm">
-					<div className="border border-[var(--border)] rounded-2xl overflow-hidden bg-[var(--surface)]">
+					<Panel variant="surface" padding="none">
 						<form onSubmit={handleSubmit} className="p-8 flex flex-col gap-6">
 
 							{/* Avatar + Title */}
 							<div className="flex flex-col items-center gap-3">
-								<div className="w-16 h-16 rounded-full bg-[var(--primary)] flex items-center justify-center shadow-lg">
-									<Icon size={28} color="white" />
+								<div className="w-16 h-16 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] flex items-center justify-center shadow-lg">
+									<Icon size={28} />
 								</div>
-								<h1 className="text-2xl font-black text-[var(--primary)]">
+								<h1 className="text-2xl font-black text-[var(--accent)]">
 									{isRegister ? t("login.registerTitle") : t("login.title")}
 								</h1>
 							</div>
@@ -106,7 +107,7 @@ export default function LoginPage() {
 							{/* Inputs */}
 							<div className="flex flex-col gap-3">
 								<div className="relative">
-									<User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--primary)]" />
+									<User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)]" />
 									<input
 										type="text"
 										name="username"
@@ -116,11 +117,11 @@ export default function LoginPage() {
 										onChange={(e) => setUsername(e.target.value)}
 										className="w-full pl-9 pr-4 py-3 bg-transparent border border-[var(--border)] rounded-xl
 										           text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]
-										           focus:outline-none focus:border-[var(--primary)] transition-colors"
+										           focus:outline-none focus:border-[var(--accent)] transition-colors"
 									/>
 								</div>
 								<div className="relative">
-									<Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--primary)]" />
+									<Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--accent)]" />
 									<input
 										type={showPassword ? "text" : "password"}
 										name="password"
@@ -130,30 +131,26 @@ export default function LoginPage() {
 										onChange={(e) => setPassword(e.target.value)}
 										className="w-full pl-9 pr-10 py-3 bg-transparent border border-[var(--border)] rounded-xl
 										           text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]
-										           focus:outline-none focus:border-[var(--primary)] transition-colors"
+										           focus:outline-none focus:border-[var(--accent)] transition-colors"
 									/>
 									<button
 										type="button"
 										onClick={() => setShowPassword((v) => !v)}
-										className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--primary)] hover:opacity-70 transition-opacity">
+										className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--accent)] hover:opacity-70 transition-opacity">
 										{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
 									</button>
 								</div>
 							</div>
 
 							{/* Submit */}
-							<button
-								type="submit"
-								className="w-full py-3 rounded-xl bg-[var(--primary)] text-white font-bold text-sm
-								           hover:bg-[var(--primary-hover)] hover:-translate-y-0.5 transition-all duration-200
-								           shadow-lg">
+							<Button type="submit" variant="primary" size="lg" className="w-full shadow-md">
 								{isRegister ? t("login.registerButton") : t("login.loginButton")}
-							</button>
+							</Button>
 
 							{/* Divider */}
 							<div className="flex items-center gap-3">
 								<div className="flex-1 border-t border-[var(--border)]" />
-								<span className="text-xs font-medium text-[var(--primary)] bg-[var(--card-background)] px-2 py-0.5 rounded-full border border-[var(--border)]">
+								<span className="text-xs font-medium text-[var(--accent)] bg-[var(--surface-tint)] px-2 py-0.5 rounded-full border border-[var(--border)]">
 									{t("login.or")}
 								</span>
 								<div className="flex-1 border-t border-[var(--border)]" />
@@ -167,12 +164,12 @@ export default function LoginPage() {
 								<button
 									type="button"
 									onClick={() => setIsRegister((v) => !v)}
-									className="text-sm font-bold text-[var(--primary)] hover:opacity-70 transition-opacity">
+									className="text-sm font-bold text-[var(--accent)] hover:opacity-70 transition-opacity">
 									{isRegister ? t("login.switchToLogin") : t("login.switchToRegister")}
 								</button>
 							</div>
 						</form>
-					</div>
+					</Panel>
 				</div>
 			</div>
 		</>

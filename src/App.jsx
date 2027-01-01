@@ -8,7 +8,7 @@ import {
 	useLocation,
 } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
-import { ThemeProvider } from "./contexts/ThemeContext";
+import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 import { OptionsProvider } from "./contexts/OptionsContext";
 import NavBar from "./components/NavBar";
 import PageTransition from "./components/PageTransition";
@@ -34,6 +34,7 @@ const CNCardList = lazy(() => import("./pages/CNCardList.jsx"));
 const Simulator = lazy(() => import("./pages/Simulator.jsx"));
 const DamageCalculator = lazy(() => import("./pages/DamageCalculator.jsx"));
 const CardMaker        = lazy(() => import("./pages/CardMaker.jsx"));
+const DeckImage        = lazy(() => import("./pages/DeckImage.jsx"));
 const MahjongTrainer    = lazy(() => import("./pages/MahjongTrainer.jsx"));
 const MahjongEfficiency = lazy(() => import("./pages/MahjongEfficiency.jsx"));
 const MahjongCentrepiece = lazy(() => import("./pages/MahjongCentrepiece.jsx"));
@@ -64,19 +65,26 @@ const withFullscreenPageTransition = (Component) => (
 
 function RouteBackground() {
 	const { pathname } = useLocation();
+	const { isDark } = useTheme();
 	const section = getSectionByPath(pathname);
 	const backgroundImage = section?.homeImage ?? "/bg.webp";
 
 	useEffect(() => {
-		document.documentElement.dataset.section = section?.key ?? "hub";
-	}, [section?.key]);
+		const root = document.documentElement;
+		root.dataset.section = section?.key ?? "hub";
+		const meta = document.querySelector('meta[name="theme-color"]');
+		if (meta) {
+			const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+			if (bg) meta.setAttribute("content", bg);
+		}
+	}, [section?.key, isDark]);
 
 	return (
 		<AnimatePresence initial={false} mode="sync">
 			<motion.div
 				key={backgroundImage}
 				initial={{ opacity: 0, scale: 1.04 }}
-				animate={{ opacity: 0.18, scale: 1 }}
+				animate={{ opacity: isDark ? 0.11 : 0.18, scale: 1 }}
 				exit={{ opacity: 0, scale: 1 }}
 				transition={{
 					opacity: { duration: 0.2, ease: "easeIn" },
@@ -111,6 +119,7 @@ function AnimatedRoutes() {
 			<Route path="/ws/simulator" element={withPageTransition(Simulator)} />
 			<Route path="/ws/damage"      element={withPageTransition(DamageCalculator)} />
 			<Route path="/ws/card-maker" element={withPageTransition(CardMaker)} />
+			<Route path="/ws/deck-image" element={withPageTransition(DeckImage)} />
 			<Route
 				path="/ws/record"
 				element={

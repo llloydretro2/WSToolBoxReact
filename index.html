@@ -8,7 +8,20 @@
       name="description"
       content="CardToolBox 是面向卡牌与桌游玩家的多合一工具集，提供 Weiss Schwarz、日麻和通用对战辅助工具。"
     />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f2f8f4" />
+    <script>
+      try {
+        var t = localStorage.getItem("theme");
+        if (t !== "light" && t !== "dark") {
+          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.dataset.theme = t;
+      } catch (e) {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
     <title>CardToolBox</title>
   </head>
   <body>

@@ -64,8 +64,11 @@ export default function PortalDropdown({ anchorRef, open, onClose, children, mat
 				left: pos.left,
 				width: matchWidth ? pos.width : undefined,
 				zIndex: 9999,
+				background: "var(--dropdown-bg)",
+				backdropFilter: "blur(20px)",
+				WebkitBackdropFilter: "blur(20px)",
 			}}
-			className="max-h-56 overflow-auto bg-white border border-[var(--border)] rounded-xl shadow-lg">
+			className="max-h-56 overflow-auto border border-[var(--border)] rounded-xl shadow-xl">
 			{children}
 		</div>,
 		document.body

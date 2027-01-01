@@ -19,11 +19,11 @@ const DAY_PICKER_CLASS = {
 	week: "flex",
 	day: "w-10 h-10 p-0.5",
 	day_button: "w-full h-full rounded-full text-sm text-[var(--text)] hover:bg-[var(--card-background)] transition-colors flex items-center justify-center",
-	today: "font-bold text-[var(--text-muted)]",
-	selected: "!bg-[var(--text-muted)] !text-white hover:!bg-[var(--text-secondary)]",
-	range_start: "!bg-[var(--text-muted)] !text-white hover:!bg-[var(--text-secondary)]",
-	range_end: "!bg-[var(--text-muted)] !text-white hover:!bg-[var(--text-secondary)]",
-	range_middle: "!bg-[var(--primary)] !text-[var(--text-secondary)] !rounded-none hover:!bg-[var(--primary-hover)]",
+	today: "font-bold text-[var(--accent)]",
+	selected: "!bg-[var(--accent)] !text-[var(--accent-fg)] hover:!bg-[var(--accent-hover)]",
+	range_start: "!bg-[var(--accent)] !text-[var(--accent-fg)] hover:!bg-[var(--accent-hover)]",
+	range_end: "!bg-[var(--accent)] !text-[var(--accent-fg)] hover:!bg-[var(--accent-hover)]",
+	range_middle: "!bg-[var(--accent-soft)] !text-[var(--text)] !rounded-none hover:!bg-[var(--accent-soft)]",
 	outside: "opacity-30 pointer-events-none",
 	disabled: "opacity-20 cursor-not-allowed pointer-events-none",
 	hidden: "invisible",
@@ -75,7 +75,7 @@ export default function DateRangePicker({ startDate, endDate, onStartChange, onE
 			{open && (
 				<>
 					<div className="fixed inset-0 z-[100]" onClick={() => setOpen(false)} />
-					<div className="absolute top-full mt-2 left-0 z-[101] bg-white rounded-2xl shadow-xl border border-[var(--border)] overflow-hidden">
+					<div className="absolute top-full mt-2 left-0 z-[101] bg-[var(--surface-elevated)] backdrop-blur-md rounded-2xl shadow-xl border border-[var(--border)] overflow-hidden">
 						<DayPicker
 							mode="range"
 							selected={range}

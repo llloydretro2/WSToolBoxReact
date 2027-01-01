@@ -66,8 +66,8 @@ const RecordQueryTab = ({
 							onClick={() => onApplyPreset(key)}
 							className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition-colors ${
 								datePreset === key
-									? "bg-[var(--text-muted)] text-white"
-									: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+									? "bg-[var(--accent)] text-[var(--accent-fg)]"
+									: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 							}`}>
 							{label}
 						</button>
@@ -78,8 +78,8 @@ const RecordQueryTab = ({
 							title={t("record.display.compactView")}
 							className={`p-1.5 rounded-full border transition-colors ${
 								compact
-									? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-									: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+									? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)]"
+									: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 							}`}>
 							<Rows3 size={14} />
 						</button>
@@ -88,8 +88,8 @@ const RecordQueryTab = ({
 							title={t("record.tags.panelButton")}
 							className={`p-1.5 rounded-full border transition-colors ${
 								tagsPanel
-									? "bg-[var(--text-muted)] border-[var(--text-muted)] text-white"
-									: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+									? "bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-fg)]"
+									: "border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 							}`}>
 							<Tag size={14} />
 						</button>
@@ -187,8 +187,8 @@ const RecordQueryTab = ({
 									onClick={() => onTagFilterChange(tagFilter === tag ? null : tag)}
 									className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${
 										tagFilter === tag
-											? "bg-[var(--text-muted)] text-white"
-											: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--card-background)]"
+											? "bg-[var(--accent)] text-[var(--accent-fg)]"
+											: "border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-tint)]"
 									}`}>
 									{tag}
 								</button>
@@ -212,7 +212,7 @@ const RecordQueryTab = ({
 							{ value: summary.losses, label: t("record.stats.lossesLabel"), color: "text-[var(--error)]" },
 							{ value: `${summary.winRate}%`, label: t("record.stats.winRateLabel"), color: "text-[var(--text-muted)]" },
 						].map(({ value, label, color }) => (
-							<div key={label} className="bg-white/70 backdrop-blur-md py-3 flex flex-col items-center gap-0.5">
+							<div key={label} className="bg-[var(--surface)] backdrop-blur-md py-3 flex flex-col items-center gap-0.5">
 								<span className={`text-xl font-black ${color}`}>{value}</span>
 								<span className="text-[10px] font-bold uppercase tracking-wide text-[var(--text-muted)]">{label}</span>
 							</div>
@@ -239,8 +239,8 @@ const RecordQueryTab = ({
 								<button
 									key={tab}
 									onClick={() => onOpenAnalysis(tab)}
-									className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border border-[var(--border)] bg-white/60 backdrop-blur-sm text-center hover:border-[var(--text-muted)] hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
-									<Icon size={15} className="text-[var(--text-muted)]" />
+									className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm text-center hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
+									<Icon size={15} className="text-[var(--accent)]" />
 									<span className="text-[10px] font-bold text-[var(--text-secondary)] leading-tight">{label}</span>
 								</button>
 							))}
@@ -248,14 +248,14 @@ const RecordQueryTab = ({
 						<div className="mt-2 grid grid-cols-2 gap-2">
 							<button
 								onClick={onOpenExport}
-								className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--border)] bg-white/60 backdrop-blur-sm text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
+								className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
 								<Layers size={13} />
 								{t("record.export.button")}
 							</button>
 							<button
 								onClick={onExportCsv}
 								disabled={searchedRecords.length === 0}
-								className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--border)] bg-white/60 backdrop-blur-sm text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+								className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] backdrop-blur-sm text-[11px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated)] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0">
 								<Download size={13} />
 								{t("record.export.csvButton")}
 							</button>

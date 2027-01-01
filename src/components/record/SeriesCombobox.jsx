@@ -120,8 +120,8 @@ export default function SeriesCombobox({
 								onClick={() => handleSideSwitch(s)}
 								className={`px-2.5 py-0.5 text-[10px] font-bold border-r border-[var(--border)] last:border-r-0 transition-colors ${
 									side === s
-										? "bg-[var(--text)] text-[var(--background)]"
-										: "bg-transparent text-[var(--text)] hover:bg-[var(--card-background)]"
+										? "bg-[var(--accent)] text-[var(--accent-fg)]"
+										: "bg-transparent text-[var(--text)] hover:bg-[var(--surface-tint)]"
 								}`}>
 								{s.toUpperCase()}
 							</button>
@@ -146,14 +146,14 @@ export default function SeriesCombobox({
 								return opt ? opt.label : key ?? "";
 							}}
 							onChange={(e) => setQuery(e.target.value)}
-							className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 pr-8 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--text-muted)] transition-colors"
+							className="w-full bg-transparent border border-[var(--border)] rounded-lg px-3 py-2 pr-8 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
 						/>
-						<Combobox.Button className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--border)] hover:text-[var(--text-secondary)] transition-colors">
+						<Combobox.Button className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors">
 							<ChevronDown size={14} />
 						</Combobox.Button>
 						<Combobox.Options
 							anchor={{ to: "bottom start", gap: 4 }}
-							className="z-[9999] w-[var(--input-width)] border border-[var(--border)] rounded-xl bg-white shadow-lg max-h-56 overflow-auto">
+							className="z-[9999] w-[var(--input-width)] border border-[var(--border)] rounded-xl bg-[var(--dropdown-bg)] backdrop-blur-md shadow-xl max-h-56 overflow-auto">
 							{filtered.length === 0 ? (
 								<div className="px-3 py-2 text-sm text-[var(--text-muted)]">
 									{query ? t("record.search.noMatch") : t("record.search.noOptions")}
@@ -166,9 +166,9 @@ export default function SeriesCombobox({
 										className={({ active, selected }) =>
 											`px-3 py-2 text-sm cursor-pointer transition-colors ${
 												selected
-													? "bg-[var(--text-muted)] text-white font-medium"
+													? "bg-[var(--accent)] text-[var(--accent-fg)] font-medium"
 													: active
-													? "bg-[var(--card-background)] text-[var(--text)]"
+													? "bg-[var(--surface-tint)] text-[var(--text)]"
 													: "text-[var(--text)]"
 											}`
 										}

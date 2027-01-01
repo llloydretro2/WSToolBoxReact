@@ -2,23 +2,56 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes eq-bounce {
-  0%, 100% { height: 3px; }
-  50%       { height: 14px; }
-}
+@layer base {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+        border-width: 0;
+        border-style: solid;
+        border-color: var(--border);
+    }
 
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
+    input,
+    textarea,
+    select {
+        box-sizing: border-box;
+    }
 
-input,
-textarea,
-select {
-    box-sizing: border-box;
+    button {
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        font: inherit;
+    }
+
+    html {
+        overflow-x: hidden;
+    }
+
+    body {
+        margin: 0;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family:
+            -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
+            "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
+            sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        overflow-x: hidden;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    #root {
+        overflow-x: hidden;
+    }
+
+    code {
+        font-family:
+            source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+    }
 }
 
 /* iOS 聚焦自动放大的唯一可靠解法。
@@ -41,202 +74,307 @@ select {
     }
 }
 
-button {
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    font: inherit;
+@keyframes eq-bounce {
+    0%, 100% { height: 3px; }
+    50%      { height: 14px; }
 }
 
-body {
-    margin: 0;
-    font-family:
-        -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-        "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-        sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden; /* 防止水平滚动条 */
+.scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
 }
 
-html {
-    overflow-x: hidden; /* 在html层面也防止水平滚动 */
-}
+/* ═══════════════════════════════════════════════════════════════════════════
+ * 4-Idol × Light/Dark Design Tokens (Idolm@ster Shiny Colors)
+ *   Hub     — 七草日花 / Nichika Nanakusa  #a6ceb6
+ *   WS      — 黛冬优子 / Fuyuko Mayuzumi   #5ce626
+ *   Mahjong — 樋口圆香 / Madoka Higuchi    #be1e3e
+ *   Tools   — 浅仓透   / Toru Asakura      #50d0d0
+ * ═══════════════════════════════════════════════════════════════════════════ */
 
-#root {
-    overflow-x: hidden; /* 确保根元素也不会出现水平滚动条 */
-}
-
-code {
-    font-family:
-        source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
-}
-
-/* Spring Rain 配色方案 CSS 变量 */
+/* Hub — 七草日花 (Light) */
 :root {
-    --spring-rain-50: #e3f5ea;
-    --spring-rain-100: #bdeacf;
-    --spring-rain-200: #a6ceb6;
-    --spring-rain-300: #9ec4ad;
-    --spring-rain-400: #94b7a2;
-    --spring-rain-500: #88a995;
-    --spring-rain-600: #7b9987;
-    --spring-rain-700: #6d8978;
-    --spring-rain-800: #607869;
-    --spring-rain-900: #52675a;
-    --spring-rain-1000: #4a5e52;
-    --spring-rain-1100: #43564b;
-    --spring-rain-1200: #3c4d43;
-    --spring-rain-1300: #35443b;
-    --spring-rain-1400: #2e3c34;
-    --spring-rain-1500: #28332c;
-    --spring-rain-1600: #212b25;
-    --spring-rain-1700: #1a231e;
-    --spring-rain-1800: #131b16;
-    --spring-rain-1900: #0c120f;
+    --idol: #a6ceb6;
+    --idol-soft: #cde5d7;
+    --accent: #3d7055;
+    --accent-hover: #2d5640;
+    --accent-soft: rgba(166, 206, 182, 0.28);
+    --accent-fg: #ffffff;
 
-    /* 主题颜色变量 */
-    --primary: var(--spring-rain-200);
-    --primary-hover: var(--spring-rain-300);
-    --primary-light: var(--spring-rain-100);
-    --primary-dark: var(--spring-rain-400);
+    --bg: #f2f8f4;
+    --surface: rgba(255, 255, 255, 0.78);
+    --surface-solid: #ffffff;
+    --surface-elevated: rgba(247, 252, 249, 0.96);
+    --surface-tint: rgba(166, 206, 182, 0.16);
 
-    --background: var(--spring-rain-50);
-    --surface: #ffffff;
-    --card-background: rgba(166, 206, 182, 0.15);
+    --border: #cfe5d8;
+    --border-strong: #9cc4ad;
 
-    --text: var(--spring-rain-1900);
-    --text-secondary: var(--spring-rain-1300);
-    --text-muted: var(--spring-rain-900);
+    --text: #112219;
+    --text-secondary: #2e4b3c;
+    --text-muted: #527462;
 
-    --border: var(--spring-rain-100);
-    --divider: var(--spring-rain-200);
+    --nav-bg: rgba(255, 255, 255, 0.86);
+    --nav-border: rgba(166, 206, 182, 0.5);
+    --nav-shadow: 0 4px 28px rgba(61, 112, 85, 0.12), 0 1px 6px rgba(0, 0, 0, 0.05);
+    --nav-active: rgba(166, 206, 182, 0.36);
+    --nav-hover: rgba(166, 206, 182, 0.18);
+    --dropdown-bg: rgba(244, 251, 247, 0.97);
 
-    --success: #4caf50;
-    --error: #f44336;
-    --warning: #ff9800;
-    --info: var(--spring-rain-500);
+    /* Semantic statuses */
+    --success: #3a9d6e;
+    --success-strong: #2b7d56;
+    --success-tint: rgba(58, 157, 110, 0.14);
+    --danger: #dc4a4a;
+    --danger-strong: #b92b2b;
+    --danger-tint: rgba(220, 74, 74, 0.12);
+    --draw: #647b8c;
+    --draw-strong: #4a6070;
+    --draw-tint: rgba(100, 123, 140, 0.12);
+
+    /* Z-index scale */
+    --z-nav: 40;
+    --z-dropdown: 60;
+    --z-stage: 80;
+    --z-modal: 90;
+    --z-toast: 100;
+
+    /* Legacy back-compat aliases (retained until Phases 1–2 migrate all pages) */
+    --primary: var(--idol);
+    --primary-hover: var(--idol-soft);
+    --primary-light: var(--surface-tint);
+    --primary-dark: var(--accent);
+    --background: var(--bg);
+    --card-background: var(--surface-tint);
+    --divider: var(--border);
+    --error: var(--danger);
+    --error-strong: var(--danger-strong);
+    --error-tint: var(--danger-tint);
     --reset: #760f10;
     --reset-hover: #5c0f10;
-
-    /* 平局 / 双败 —— 胜负之外的第三种结果，介于 success 与 error 之间的中性色 */
-    --draw: #7b8fa1;
-
-    /* 浅底上做文字时，success / error / draw 本身对比度不够，用加深版 */
-    --success-strong: #3a9d6e;
-    --error-strong: #c94444;
-    --draw-strong: #5a6f80;
-
-    /* 状态胶囊的底色（同色系低透明度） */
-    --success-tint: rgba(82, 183, 136, 0.12);
-    --error-tint: rgba(224, 92, 92, 0.10);
-    --draw-tint: rgba(123, 143, 161, 0.10);
 }
 
-/* 全局背景和文本颜色 */
-body {
-    background-color: transparent;
-    color: var(--text);
+/* Hub — 七草日花 (Dark) */
+[data-theme="dark"] {
+    --idol: #a6ceb6;
+    --idol-soft: rgba(166, 206, 182, 0.25);
+    --accent: #a6ceb6;
+    --accent-hover: #bde0cb;
+    --accent-soft: rgba(166, 206, 182, 0.2);
+    --accent-fg: #0b1610;
+
+    --bg: #0d1511;
+    --surface: rgba(20, 32, 26, 0.82);
+    --surface-solid: #14201a;
+    --surface-elevated: rgba(24, 39, 31, 0.96);
+    --surface-tint: rgba(166, 206, 182, 0.1);
+
+    --border: rgba(166, 206, 182, 0.2);
+    --border-strong: rgba(166, 206, 182, 0.4);
+
+    --text: #edf7f1;
+    --text-secondary: #b9d4c4;
+    --text-muted: #7fa38e;
+
+    --nav-bg: rgba(16, 26, 21, 0.86);
+    --nav-border: rgba(166, 206, 182, 0.24);
+    --nav-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    --nav-active: rgba(166, 206, 182, 0.22);
+    --nav-hover: rgba(166, 206, 182, 0.12);
+    --dropdown-bg: rgba(20, 32, 26, 0.98);
+
+    --success: #52c48c;
+    --success-strong: #6ee0a8;
+    --success-tint: rgba(82, 196, 140, 0.18);
+    --danger: #f26b6b;
+    --danger-strong: #ff8787;
+    --danger-tint: rgba(242, 107, 107, 0.18);
+    --draw: #94aec2;
+    --draw-strong: #b4cadb;
+    --draw-tint: rgba(148, 174, 194, 0.16);
 }
 
-/* 卡片样式 */
-.card {
-    background: linear-gradient(
-        135deg,
-        var(--spring-rain-100),
-        var(--spring-rain-200),
-        var(--spring-rain-300),
-        var(--spring-rain-400)
-    );
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-/* 按钮样式 */
-.btn-primary {
-    background-color: var(--primary);
-    color: var(--text);
-    border: none;
-    padding: 8px 16px;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.btn-primary:hover {
-    background-color: var(--primary-hover);
-}
-
-/* 边框样式 */
-.border {
-    border: 1px solid var(--border);
-}
-
-.divider {
-    border-bottom: 1px solid var(--divider);
-}
-
-/* Tools section — Spring Rain green palette */
-[data-section="tools"] {
-    --primary:        #bedcc8;
-    --primary-hover:  #a6ceb6;
-    --primary-light:  #ddeee2;
-    --primary-dark:   #63a47f;
-
-    --background:     #f1f8f3;
-    --surface:        #ffffff;
-    --card-background: rgba(190, 220, 200, 0.2);
-
-    --text:           #0e2018;
-    --text-secondary: #1b392b;
-    --text-muted:     #27553f;
-
-    --border:         #ddeee2;
-    --divider:        #bedcc8;
-
-    --info: #428762;
-}
-
-/* WS section — Harlequin green palette */
+/* WS — 黛冬优子 (Light) */
 [data-section="ws"] {
-    --primary:        #b9fa9c;
-    --primary-hover:  #8df363;
-    --primary-light:  #dbfccb;
-    --primary-dark:   #5ce626;
+    --idol: #5ce626;
+    --idol-soft: #baf7a0;
+    --accent: #287a10;
+    --accent-hover: #1e5f0b;
+    --accent-soft: rgba(92, 230, 38, 0.2);
+    --accent-fg: #ffffff;
 
-    --background:     #effee7;
-    --surface:        #ffffff;
-    --card-background: rgba(185, 250, 156, 0.2);
+    --bg: #f3fce9;
+    --surface: rgba(255, 255, 255, 0.8);
+    --surface-solid: #ffffff;
+    --surface-elevated: rgba(245, 253, 239, 0.97);
+    --surface-tint: rgba(92, 230, 38, 0.12);
 
-    --text:           #0c2e05;
-    --text-secondary: #205413;
-    --text-muted:     #277d0e;
+    --border: #cbf3b8;
+    --border-strong: #8fe36a;
 
-    --border:         #dbfccb;
-    --divider:        #b9fa9c;
+    --text: #0f2907;
+    --text-secondary: #244f17;
+    --text-muted: #457736;
 
-    --info: #45ce14;
+    --nav-bg: rgba(255, 255, 255, 0.86);
+    --nav-border: rgba(92, 230, 38, 0.35);
+    --nav-shadow: 0 4px 28px rgba(40, 122, 16, 0.11), 0 1px 6px rgba(0, 0, 0, 0.05);
+    --nav-active: rgba(92, 230, 38, 0.24);
+    --nav-hover: rgba(92, 230, 38, 0.13);
+    --dropdown-bg: rgba(246, 253, 241, 0.97);
 }
 
-/* Mahjong section — Cardinal red palette */
+/* WS — 黛冬优子 (Dark) */
+[data-section="ws"][data-theme="dark"] {
+    --idol: #5ce626;
+    --idol-soft: rgba(92, 230, 38, 0.22);
+    --accent: #6ee83e;
+    --accent-hover: #8ef264;
+    --accent-soft: rgba(92, 230, 38, 0.18);
+    --accent-fg: #081704;
+
+    --bg: #0b1409;
+    --surface: rgba(18, 30, 15, 0.82);
+    --surface-solid: #121e0f;
+    --surface-elevated: rgba(23, 38, 19, 0.96);
+    --surface-tint: rgba(92, 230, 38, 0.09);
+
+    --border: rgba(92, 230, 38, 0.22);
+    --border-strong: rgba(92, 230, 38, 0.42);
+
+    --text: #effbe9;
+    --text-secondary: #bddbb1;
+    --text-muted: #82ab73;
+
+    --nav-bg: rgba(15, 25, 12, 0.88);
+    --nav-border: rgba(92, 230, 38, 0.26);
+    --nav-shadow: 0 8px 32px rgba(0, 0, 0, 0.48);
+    --nav-active: rgba(92, 230, 38, 0.2);
+    --nav-hover: rgba(92, 230, 38, 0.11);
+    --dropdown-bg: rgba(18, 30, 15, 0.98);
+}
+
+/* Mahjong — 樋口圆香 (Light) */
 [data-section="mahjong"] {
-    --primary:        #f8a9af;
-    --primary-hover:  #f37985;
-    --primary-light:  #fde6e7;
-    --primary-dark:   #e94a5e;
+    --idol: #be1e3e;
+    --idol-soft: #f7b8c4;
+    --accent: #be1e3e;
+    --accent-hover: #9a1631;
+    --accent-soft: rgba(190, 30, 62, 0.14);
+    --accent-fg: #ffffff;
 
-    --background:     #fef2f2;
-    --surface:        #ffffff;
-    --card-background: rgba(253, 230, 231, 0.25);
+    --bg: #fdf3f5;
+    --surface: rgba(255, 255, 255, 0.82);
+    --surface-solid: #ffffff;
+    --surface-elevated: rgba(254, 245, 247, 0.97);
+    --surface-tint: rgba(190, 30, 62, 0.09);
 
-    --text:           #480918;
-    --text-secondary: #811a35;
-    --text-muted:     #be1e3e;
+    --border: #f5cbd3;
+    --border-strong: #e896a6;
 
-    --border:         #fbd0d3;
-    --divider:        #f8a9af;
+    --text: #380b15;
+    --text-secondary: #6e2234;
+    --text-muted: #99485a;
 
-    --info: #e94a5e;
+    --nav-bg: rgba(255, 255, 255, 0.88);
+    --nav-border: rgba(190, 30, 62, 0.24);
+    --nav-shadow: 0 4px 28px rgba(190, 30, 62, 0.1), 0 1px 6px rgba(0, 0, 0, 0.05);
+    --nav-active: rgba(190, 30, 62, 0.16);
+    --nav-hover: rgba(190, 30, 62, 0.08);
+    --dropdown-bg: rgba(254, 246, 248, 0.97);
+}
+
+/* Mahjong — 樋口圆香 (Dark) */
+[data-section="mahjong"][data-theme="dark"] {
+    --idol: #be1e3e;
+    --idol-soft: rgba(240, 83, 113, 0.24);
+    --accent: #f05371;
+    --accent-hover: #ff708c;
+    --accent-soft: rgba(240, 83, 113, 0.2);
+    --accent-fg: #1d050a;
+
+    --bg: #160a0d;
+    --surface: rgba(34, 16, 21, 0.84);
+    --surface-solid: #221015;
+    --surface-elevated: rgba(42, 20, 26, 0.96);
+    --surface-tint: rgba(240, 83, 113, 0.11);
+
+    --border: rgba(240, 83, 113, 0.24);
+    --border-strong: rgba(240, 83, 113, 0.44);
+
+    --text: #fdeef1;
+    --text-secondary: #e2b8c1;
+    --text-muted: #b57c89;
+
+    --nav-bg: rgba(28, 13, 17, 0.88);
+    --nav-border: rgba(240, 83, 113, 0.26);
+    --nav-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    --nav-active: rgba(240, 83, 113, 0.22);
+    --nav-hover: rgba(240, 83, 113, 0.12);
+    --dropdown-bg: rgba(34, 16, 21, 0.98);
+}
+
+/* Tools — 浅仓透 (Light) */
+[data-section="tools"] {
+    --idol: #50d0d0;
+    --idol-soft: #9ceaea;
+    --accent: #0f8b90;
+    --accent-hover: #0a6e72;
+    --accent-soft: rgba(80, 208, 208, 0.26);
+    --accent-fg: #ffffff;
+
+    --bg: #e6f9f9;
+    --surface: rgba(255, 255, 255, 0.78);
+    --surface-solid: #ffffff;
+    --surface-elevated: rgba(238, 252, 252, 0.96);
+    --surface-tint: rgba(80, 208, 208, 0.16);
+
+    --border: #a5e6e6;
+    --border-strong: #50d0d0;
+
+    --text: #092426;
+    --text-secondary: #1b4d50;
+    --text-muted: #3e787b;
+
+    --nav-bg: rgba(255, 255, 255, 0.86);
+    --nav-border: rgba(80, 208, 208, 0.55);
+    --nav-shadow: 0 4px 28px rgba(15, 139, 144, 0.14), 0 1px 6px rgba(0, 0, 0, 0.05);
+    --nav-active: rgba(80, 208, 208, 0.34);
+    --nav-hover: rgba(80, 208, 208, 0.18);
+    --dropdown-bg: rgba(236, 251, 251, 0.97);
+}
+
+/* Tools — 浅仓透 (Dark) */
+[data-section="tools"][data-theme="dark"] {
+    --idol: #50d0d0;
+    --idol-soft: rgba(80, 208, 208, 0.24);
+    --accent: #50d0d0;
+    --accent-hover: #75e0e0;
+    --accent-soft: rgba(80, 208, 208, 0.18);
+    --accent-fg: #051819;
+
+    --bg: #081516;
+    --surface: rgba(13, 30, 32, 0.84);
+    --surface-solid: #0d1e20;
+    --surface-elevated: rgba(18, 39, 42, 0.96);
+    --surface-tint: rgba(80, 208, 208, 0.1);
+
+    --border: rgba(80, 208, 208, 0.24);
+    --border-strong: rgba(80, 208, 208, 0.44);
+
+    --text: #ebfbfb;
+    --text-secondary: #b1dada;
+    --text-muted: #70a8aa;
+
+    --nav-bg: rgba(11, 25, 27, 0.88);
+    --nav-border: rgba(80, 208, 208, 0.28);
+    --nav-shadow: 0 8px 32px rgba(0, 0, 0, 0.48);
+    --nav-active: rgba(80, 208, 208, 0.22);
+    --nav-hover: rgba(80, 208, 208, 0.12);
+    --dropdown-bg: rgba(13, 30, 32, 0.98);
 }
 
 /* Mahjong tile interactive hover */

@@ -33,17 +33,17 @@ function removeOne(tiles, key) {
 function ShantenBadge({ shanten, locale }) {
   if (shanten === undefined || shanten === null) return null;
   if (shanten === -1) return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--text)] text-white">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--accent)] text-[var(--accent-fg)]">
       {locale === 'zh' ? '和牌' : 'Complete'}
     </span>
   );
   if (shanten === 0) return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--text-secondary)] text-white">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[var(--text)] text-[var(--bg)]">
       {locale === 'zh' ? '听牌' : 'Tenpai'}
     </span>
   );
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--primary)] text-[var(--text)]">
+    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--border-strong)]">
       {shanten}{locale === 'zh' ? '向听' : '-shanten'}
     </span>
   );
@@ -224,8 +224,8 @@ function UkeireTable({ ukeire, shanten, concealedTiles, openMelds, locale, expan
         <div
           onClick={() => onToggle(isOpen ? null : key)}
           className={`flex items-center gap-2.5 px-4 py-2 border-b border-[var(--border)] cursor-pointer select-none transition-colors
-            ${dimmed ? 'opacity-35' : 'hover:bg-white/5'}
-            ${isOpen ? 'bg-white/5' : ''}`}
+            ${dimmed ? 'opacity-35' : 'hover:bg-[var(--surface-tint)]'}
+            ${isOpen ? 'bg-[var(--surface-tint)]' : ''}`}
         >
           {/* Discard tile */}
           <div className="shrink-0">
@@ -264,7 +264,7 @@ function UkeireTable({ ukeire, shanten, concealedTiles, openMelds, locale, expan
           {/* Count + tenpai badge */}
           <div className="shrink-0 flex items-center gap-1.5">
             {isTenpai && (
-              <span className="text-[10px] font-bold bg-[var(--text)] text-white px-1.5 py-0.5 rounded">
+              <span className="text-[10px] font-bold bg-[var(--accent)] text-[var(--accent-fg)] px-1.5 py-0.5 rounded">
                 {locale === 'zh' ? '听牌' : 'Tenpai'}
               </span>
             )}
@@ -526,7 +526,7 @@ function MahjongEfficiency() {
               <div className="flex-1" />
               {hasHand && (
                 <button onClick={handleClearAll}
-                  className="text-[11px] font-bold px-3 py-1 rounded-full bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)] transition-colors">
+                  className="text-[11px] font-bold px-3 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors">
                   {t('efficiency.clearAll')}
                 </button>
               )}
@@ -563,7 +563,7 @@ function MahjongEfficiency() {
               {isWaitingForDraw && (
                 <button
                   onClick={handleRandomDraw}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)] transition-colors ml-auto"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1 rounded-full bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors ml-auto"
                 >
                   <Shuffle size={11} />
                   {locale === 'zh' ? '随机摸牌' : 'Random Draw'}
@@ -632,7 +632,7 @@ function MahjongEfficiency() {
 
       {/* Tile warning toast */}
       {tileWarning && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[var(--text)] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xl whitespace-nowrap">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[var(--z-toast)] bg-[var(--text)] text-[var(--bg)] px-4 py-2 rounded-xl text-xs font-bold shadow-xl whitespace-nowrap">
           {tileWarning}
         </div>
       )}
@@ -641,7 +641,7 @@ function MahjongEfficiency() {
       <button
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label={locale === 'zh' ? '返回顶部' : 'Back to top'}
-        className="fixed bottom-5 right-4 sm:bottom-7 sm:right-7 z-40 w-9 h-9 rounded-full bg-[var(--primary-hover)] text-[var(--text)] flex items-center justify-center hover:bg-[var(--primary-hover)] transition-colors"
+        className="fixed bottom-5 right-4 sm:bottom-7 sm:right-7 z-[var(--z-nav)] w-9 h-9 rounded-full bg-[var(--accent-soft)] border border-[var(--border-strong)] text-[var(--accent)] flex items-center justify-center hover:bg-[var(--nav-active)] transition-colors"
       >
         <ArrowUp size={15} />
       </button>

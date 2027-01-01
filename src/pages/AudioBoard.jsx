@@ -6,6 +6,7 @@ import {
 	Repeat, Volume2, VolumeX, Music,
 } from "lucide-react";
 import { apiRequest } from "../utils/api.js";
+import { PageShell } from "../components/ui";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "https://api.cardtoolbox.org";
 
@@ -28,7 +29,7 @@ function EqBars() {
 	return (
 		<div className="flex items-end gap-[2.5px] h-4 shrink-0">
 			{["0s", "0.18s", "0.09s", "0.27s"].map((delay, i) => (
-				<div key={i} className="w-[3px] rounded-sm bg-[var(--text-muted)]"
+				<div key={i} className="w-[3px] rounded-sm bg-[var(--accent)]"
 					style={{ animation: `eq-bounce 0.55s ${delay} ease-in-out infinite alternate` }} />
 			))}
 		</div>
@@ -191,33 +192,33 @@ export default function AudioBoardV2() {
 					cursor: pointer;
 					background: linear-gradient(
 						to right,
-						var(--primary-dark) 0%,
-						var(--primary-dark) var(--pct),
-						rgba(0,0,0,0.15) var(--pct),
-						rgba(0,0,0,0.15) 100%
+						var(--accent) 0%,
+						var(--accent) var(--pct),
+						var(--border) var(--pct),
+						var(--border) 100%
 					);
 				}
 				.ws-range::-webkit-slider-thumb {
 					-webkit-appearance: none;
 					width: 12px; height: 12px;
 					border-radius: 50%;
-					background: var(--primary-dark);
+					background: var(--accent);
 					cursor: pointer;
 					transition: box-shadow 0.15s;
 				}
 				.ws-range::-webkit-slider-thumb:hover {
-					box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 30%, transparent);
+					box-shadow: 0 0 0 6px var(--accent-soft);
 				}
 				.ws-range::-moz-range-thumb {
 					width: 12px; height: 12px;
 					border: none;
 					border-radius: 50%;
-					background: var(--primary-dark);
+					background: var(--accent);
 					cursor: pointer;
 				}
 			`}</style>
 
-			<div className={`max-w-3xl mx-auto px-4 sm:px-6 pb-8 sm:py-10 ${hasPlayer ? "pb-36" : ""}`}>
+			<PageShell size="md" className={hasPlayer ? "pb-36" : ""}>
 
 				{/* Title */}
 				<div className="mb-8">
@@ -231,7 +232,7 @@ export default function AudioBoardV2() {
 				{loading && (
 					<div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
 						{Array(6).fill(0).map((_, i) => (
-							<div key={i} className="h-16 rounded-2xl bg-[var(--card-background)] animate-pulse" />
+							<div key={i} className="h-16 rounded-2xl bg-[var(--surface-tint)] animate-pulse" />
 						))}
 					</div>
 				)}
@@ -255,8 +256,8 @@ export default function AudioBoardV2() {
 									className={`flex items-center gap-3 px-4 py-3 rounded-2xl border text-left
 									            transition-all duration-150 select-none
 									            ${active
-									              ? "border-[var(--primary)] bg-[rgba(166,206,182,0.15)] shadow-sm"
-									              : "border-[var(--border)] bg-white/70 backdrop-blur-md hover:border-[var(--primary)] hover:bg-[rgba(166,206,182,0.08)]"
+									              ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-sm"
+									              : "border-[var(--border)] bg-[var(--surface)] backdrop-blur-md hover:border-[var(--border-strong)] hover:bg-[var(--surface-tint)]"
 									            }`}
 								>
 									{/* Left indicator */}
@@ -264,9 +265,9 @@ export default function AudioBoardV2() {
 										{playing ? (
 											<EqBars />
 										) : active ? (
-											<Pause size={15} className="text-[var(--text-muted)]" />
+											<Pause size={15} className="text-[var(--accent)]" />
 										) : (
-											<Play size={15} className="text-[var(--text-muted)] opacity-40" />
+											<Play size={15} className="text-[var(--text-muted)] opacity-55" />
 										)}
 									</div>
 
@@ -276,7 +277,7 @@ export default function AudioBoardV2() {
 											{friendlyName(track.name)}
 										</p>
 										<div className="flex items-center gap-1.5 mt-0.5">
-											<span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[rgba(166,206,182,0.25)] text-[var(--text-secondary)]">
+											<span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--surface-tint)] text-[var(--accent)] border border-[var(--border)]">
 												{fileFormat(track.name)}
 											</span>
 											<span className="text-[11px] text-[var(--text-muted)] tabular-nums">
@@ -289,13 +290,13 @@ export default function AudioBoardV2() {
 						})}
 					</div>
 				)}
-			</div>
+			</PageShell>
 
 			{/* ── Fixed Player Bar ───────────────────────────────────────────── */}
 			{hasPlayer && (
-				<div className="fixed bottom-0 left-0 right-0 z-50
-				                bg-white/85 backdrop-blur-xl border-t border-[var(--border)]
-				                shadow-[0_-4px_24px_rgba(0,0,0,0.08)]">
+				<div className="fixed bottom-0 left-0 right-0 z-[var(--z-nav)]
+				                bg-[var(--surface-elevated)] backdrop-blur-xl border-t border-[var(--border)]
+				                shadow-[0_-4px_24px_rgba(0,0,0,0.12)]">
 
 					{/* Progress bar (full width, top of bar) */}
 					<div className="flex items-center gap-2 px-4 pt-3 pb-1">
@@ -332,15 +333,15 @@ export default function AudioBoardV2() {
 						{/* Playback controls (centered) */}
 						<div className="flex items-center gap-1 shrink-0">
 							<button type="button" onClick={handlePrev} title={t("audio.prev")}
-								className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--card-background)] transition-colors">
+								className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-tint)] transition-colors">
 								<SkipBack size={16} />
 							</button>
 							<button type="button" onClick={handleTogglePlay}
-								className="w-10 h-10 flex items-center justify-center rounded-full bg-[var(--text-muted)] text-white hover:bg-[var(--text-secondary)] transition-colors">
+								className="w-10 h-10 flex items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors shadow-sm">
 								{isPlaying ? <Pause size={18} /> : <Play size={18} />}
 							</button>
 							<button type="button" onClick={handleNext} title={t("audio.next")}
-								className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--card-background)] transition-colors">
+								className="w-8 h-8 flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--surface-tint)] transition-colors">
 								<SkipForward size={16} />
 							</button>
 						</div>
@@ -350,13 +351,13 @@ export default function AudioBoardV2() {
 							<button type="button" onClick={handleLoopToggle} title={t("audio.loop")}
 								className={`w-7 h-7 flex items-center justify-center rounded-full transition-colors ${
 									loop
-										? "text-[var(--text-muted)] bg-[rgba(166,206,182,0.3)]"
-										: "text-[var(--text-muted)] opacity-40 hover:opacity-70"
+										? "text-[var(--accent)] bg-[var(--accent-soft)]"
+										: "text-[var(--text-muted)] opacity-50 hover:opacity-80"
 								}`}>
 								<Repeat size={14} />
 							</button>
 							<button type="button" onClick={handleMuteToggle} title={t("audio.volume")}
-								className="w-7 h-7 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--card-background)] transition-colors shrink-0">
+								className="w-7 h-7 flex items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-tint)] transition-colors shrink-0">
 								{volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
 							</button>
 							<RangeInput

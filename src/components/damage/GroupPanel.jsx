@@ -2,6 +2,7 @@ import React from "react";
 import PropTypes from "prop-types";
 import { Plus, X } from "lucide-react";
 import { useLocale } from "../../contexts/LocaleContext.jsx";
+import { Panel } from "../ui";
 import { GROUP_LABELS, GROUP_COLORS } from "./stepHelpers.js";
 import StepCard from "./StepCard.jsx";
 
@@ -25,8 +26,9 @@ export default function GroupPanel({
 	const color = GROUP_COLORS[groupIdx] ?? "#52675a";
 
 	return (
-		<div
-			className="border border-[var(--border)] rounded-2xl bg-white/70 backdrop-blur-md overflow-hidden"
+		<Panel
+			variant="surface"
+			padding="none"
 			style={{ borderTopColor: color, borderTopWidth: 3 }}>
 			<div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
 				<div className="flex items-center gap-2">
@@ -46,14 +48,14 @@ export default function GroupPanel({
 					{group.steps.length > 0 && (
 						<button
 							onClick={() => onClearSteps(group.id)}
-							className="text-[10px] text-[var(--text-muted)] hover:text-red-500 transition-colors font-medium px-2 py-1">
+							className="text-[10px] text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors font-medium px-2 py-1">
 							{t("damage.perm.clearGroup")}
 						</button>
 					)}
 					{groupCount > 1 && (
 						<button
 							onClick={() => onRemoveGroup(group.id)}
-							className="p-1 text-[var(--text-muted)] hover:text-red-500 transition-colors">
+							className="p-1 text-[var(--text-muted)] hover:text-[var(--danger-strong)] transition-colors">
 							<X size={14} />
 						</button>
 					)}
@@ -67,7 +69,7 @@ export default function GroupPanel({
 						onClick={() => onAddStep(group.id, cfg.id)}
 						className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full
 						           border border-[var(--border)] text-[var(--text-secondary)]
-						           hover:border-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
+						           hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors">
 						<Plus size={9} />{cfg.label}
 					</button>
 				))}
@@ -96,7 +98,7 @@ export default function GroupPanel({
 					</div>
 				)}
 			</div>
-		</div>
+		</Panel>
 	);
 }
 
