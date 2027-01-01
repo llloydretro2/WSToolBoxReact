@@ -252,7 +252,13 @@
     "cardCaption": "cards",
     "statGroups": "Groups",
     "statTotal": "Total pts",
-    "emptyHint": "Click \"Generate\" to start"
+    "emptyHint": "Click \"Generate\" to start",
+    "generationRound": "Shuffle #{{count}}",
+    "undoButton": "Undo",
+    "pileHint": "Tap any pile to subtract 1",
+    "pileDone": "Done",
+    "allDealt": "All 50 cards dealt",
+    "remainingLabel": "Remaining"
   },
   "record": {
     "title": "Match Records",
