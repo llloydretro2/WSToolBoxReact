@@ -278,8 +278,9 @@
     "resetMyInfo": "Reset my info",
     "resetOpponentInfo": "Reset opponent info",
     "tabs": {
-      "create": "Create",
-      "query": "History"
+      "create": "Log Match",
+      "query": "History",
+      "analytics": "Analytics"
     },
     "form": {
       "myInfo": "My Side",
@@ -302,6 +303,8 @@
       },
       "tagsLabel": "Tags",
       "notes": "Notes",
+      "matchDate": "Match date (optional)",
+      "matchDateHint": "Leave blank to use current time; stays set across backfilled rounds",
       "submitButton": "Submit",
       "resetButton": "Reset form",
       "refreshButton": "Refresh",
@@ -321,6 +324,8 @@
       "custom": "Custom",
       "dateLabel": "Date",
       "searchLabel": "Search",
+      "allDecks": "All decks",
+      "manageExport": "Manage & Export",
       "matchCount": "{{count}} matches",
       "clearAll": "Clear all"
     },
@@ -343,13 +348,19 @@
       "deleteTooltip": "Delete",
       "loadError": "Failed to load. Check your connection and try again.",
       "retry": "Retry",
-      "compactView": "Compact view"
+      "compactView": "Compact view",
+      "cardView": "Cards",
+      "viewMode": "View mode",
+      "viewAnalytics": "Open Analytics Dashboard"
     },
     "stats": {
       "totalLabel": "Total",
       "winsLabel": "Wins",
       "lossesLabel": "Losses",
+      "drawsLabel": "Double Loss",
       "winRateLabel": "Win Rate",
+      "streakLabel": "Streak & Form",
+      "firstShare": "1st {{rate}}%",
       "analysisLabel": "Analysis",
       "analysisTitle": "Match Analysis",
       "tabForm": "Form",
@@ -368,6 +379,7 @@
       "trendTitle": "Win Rate Trend",
       "trendMonth": "Monthly",
       "trendWeek": "Weekly",
+      "trendRolling": "10g Rolling",
       "trendNotEnough": "Not enough data — at least 2 time periods required",
       "goesFirstTitle": "First / Second Win Rate",
       "matchesUnit": "games",
@@ -375,6 +387,14 @@
       "opponentSeriesDesc": "Win rate breakdown by opponent series",
       "tagsDesc": "Win rate breakdown by tag",
       "deckDesc": "Breakdown by my series + deck name — click to filter",
+      "deckDrillHint": "Click any deck row to filter the entire analytics dashboard (click again to clear)",
+      "tagDrillHint": "Click any tag row to filter the entire analytics dashboard (click again to clear)",
+      "metagameShare": "Metagame Share (Top 5 Opponents)",
+      "shareOther": "Other",
+      "minGamesAll": "All",
+      "minGames3": "≥3g",
+      "minGames5": "≥5g",
+      "minGamesEmpty": "No groups with at least {{min}} games in current filter",
       "seriesBreakdownTitle": "Breakdown",
       "sortByTotal": "Games",
       "sortByWinRateDesc": "Win Rate↓",
@@ -383,6 +403,11 @@
       "sortByWinsAsc": "Wins↑",
       "matchupTitle": "Matchup Matrix",
       "matchupDesc": "Row: my series · Column: opponent series · Cell shows win rate",
+      "matchupDeckDesc": "Row: my deck · Column: opponent series · Cell shows win rate",
+      "matrixBySeries": "By Series",
+      "matrixByDeck": "By Deck",
+      "matrixTop8": "Top 8",
+      "matrixAll": "All Opponents",
       "matchupLegend": "Low",
       "exportPNG": "Export PNG",
       "deckFilterLabel": "Deck Filter",
@@ -435,6 +460,7 @@
       "panelButton": "Manage Tags",
       "panelTitle": "Tags",
       "inputPlaceholder": "New tag name",
+      "createTagPlaceholder": "New tag…",
       "empty": "No tags yet",
       "yes": "Confirm",
       "no": "Cancel",
@@ -453,6 +479,8 @@
       "preview": "Preview",
       "back": "Back",
       "save": "Save Image",
+      "themeDark": "Dark",
+      "themeLight": "Light",
       "defaultTitle": "Match Record Card",
       "csvButton": "Export CSV",
       "csvHeaders": {
@@ -491,7 +519,8 @@
       "goesFirst": "First/Second Win Rate",
       "first": "First",
       "second": "Second",
-      "noDataMinGames": "No data (needs ≥3 games)"
+      "noDataMinGames": "No data (needs ≥3 games)",
+      "trend": "Recent Win Trend"
     }
   },
   "mahjongCentrepiece": {

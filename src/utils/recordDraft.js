@@ -18,12 +18,12 @@ export const VIEW_KEY = "record:view";
 export const DRAFT_FIELDS = [
 	"playerDeckName", "playerSeries",
 	"opponentDeckName", "opponentSeries",
-	"result", "goesFirst", "tags", "notes",
+	"result", "goesFirst", "tags", "notes", "matchDate",
 ];
 
 /**
  * 提交后清空的字段：避免下一条记录沿用上一条的胜负与先后攻。
- * 卡组名 / 系列 / 标签保留，方便连续录入同一场比赛的多局对战。
+ * 卡组名 / 系列 / 标签 / 对局日期保留，方便连续录入同一场比赛的多局对战。
  */
 export const CLEAR_ON_SUBMIT = ["result", "goesFirst"];
 
@@ -37,6 +37,7 @@ export const EMPTY_FORM = {
 	result: "",
 	goesFirst: null,
 	tags: [],
+	matchDate: "",
 };
 
 /** 每次返回新对象，避免多处共享同一个 tags 数组引用。 */
@@ -118,12 +119,14 @@ export const loadPersisted = () => {
 	const draft = newDraft || legacy?.draft || {};
 	const view = newView || legacy?.view || {};
 	const preset = view.datePreset || "all";
+	const rawTab = Number(view.tabValue);
+	const tabValue = [0, 1, 2].includes(rawTab) ? rawTab : 0;
 	return {
 		draft,
 		view,
 		preset,
 		range: presetRange(preset, view.startDate, view.endDate),
-		tabValue: Number(view.tabValue) || 0,
+		tabValue,
 		compact: Boolean(view.compact),
 		isLegacy: Boolean(legacy),
 	};

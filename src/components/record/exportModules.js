@@ -1,5 +1,5 @@
-// 导出战绩卡时可勾选的模块清单。
-// Record.jsx（勾选列表）与 StatsCard.jsx（渲染顺序）共用，label 各自用 t() 现取。
+// 导出战绩卡时可勾选的模块清单及主题色板。
+// Record.jsx / RecordDialogs.jsx / StatsCard.jsx 共用，label 各自用 t() 现取。
 export const EXPORT_MODULE_IDS = [
 	{ id: "overview",   type: "half" },
 	{ id: "streak",     type: "half" },
@@ -12,3 +12,40 @@ export const EXPORT_MODULE_IDS = [
 	{ id: "topTags",    type: "half" },
 	{ id: "trend",      type: "full" },
 ];
+
+export const EXPORT_CARD_THEMES = {
+	dark: {
+		bg: "#0e1210",
+		mod: "#161c19",
+		bdr: "1px solid rgba(255,255,255,0.08)",
+		text: "#f4f7f5",
+		muted: "rgba(244,247,245,0.52)",
+		dim: "rgba(244,247,245,0.28)",
+		rule: "rgba(255,255,255,0.09)",
+		accent: "#5ce626",
+		accentSoft: "rgba(92,230,38,0.14)",
+		backdrop: "#111",
+		gridLine: "rgba(255,255,255,0.07)",
+		midLine: "rgba(92,230,38,0.35)",
+		win: "#22c55e",
+		lose: "#ef4444",
+		draw: "#eab308",
+	},
+	light: {
+		bg: "#f7faf8",
+		mod: "#ffffff",
+		bdr: "1px solid rgba(20,40,28,0.10)",
+		text: "#121a15",
+		muted: "rgba(18,26,21,0.55)",
+		dim: "rgba(18,26,21,0.32)",
+		rule: "rgba(20,40,28,0.09)",
+		accent: "#1f9d2f",
+		accentSoft: "rgba(31,157,47,0.10)",
+		backdrop: "#e8eee9",
+		gridLine: "rgba(20,40,28,0.08)",
+		midLine: "rgba(31,157,47,0.38)",
+		win: "#16a34a",
+		lose: "#dc2626",
+		draw: "#ca8a04",
+	},
+};

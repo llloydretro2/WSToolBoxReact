@@ -1,15 +1,43 @@
 /**
  * Exports the matchup matrix as a shareable PNG image via Canvas 2D API.
+ * Uses self-contained light/dark palettes so dark-mode CSS variables never
+ * leak invisible white-on-white text onto a light background.
  */
-export function exportMatrixPng(matchupMatrix, title) {
+const MATRIX_PALETTES = {
+	light: {
+		bg: "#ffffff",
+		text: "#18181b",
+		textSecondary: "#3f3f46",
+		textMuted: "#71717a",
+		border: "#e4e4e7",
+		emptyBg: "#f4f4f5",
+		emptyFg: "#a1a1aa",
+	},
+	dark: {
+		bg: "#121514",
+		text: "#f4f4f5",
+		textSecondary: "#d4d4d8",
+		textMuted: "#a1a1aa",
+		border: "#27272a",
+		emptyBg: "#1e2220",
+		emptyFg: "#52525b",
+	},
+};
+
+export function exportMatrixPng(
+	matchupMatrix,
+	title,
+	{ theme = "light", formatRow = (v) => v, formatCol = (v) => v } = {}
+) {
 	const { matrix, myRows, oppCols } = matchupMatrix;
 	if (!myRows.length || !oppCols.length) return;
 
+	const pal = MATRIX_PALETTES[theme] || MATRIX_PALETTES.light;
 	const dpr = Math.min(window.devicePixelRatio || 1, 2);
 	const cellW = 76;
 	const cellH = 54;
-	const rowHeaderW = 112;
-	const colHeaderH = 64;
+	const rowHeaderW = 148;
+	const colHeaderH = 68;
 	const pad = 24;
 	const titleH = 48;
 	const legendH = 28;
@@ -22,14 +50,6 @@ export function exportMatrixPng(matchupMatrix, title) {
 	canvas.height = logicalH * dpr;
 	const ctx = canvas.getContext("2d");
 	ctx.scale(dpr, dpr);
-
-	const cs = getComputedStyle(document.documentElement);
-	const cText = cs.getPropertyValue("--text").trim();
-	const cTextSecondary = cs.getPropertyValue("--text-secondary").trim();
-	const cTextMuted = cs.getPropertyValue("--text-muted").trim();
-	const cBorder = cs.getPropertyValue("--border").trim();
-	const cBackground = cs.getPropertyValue("--background").trim();
-	const cPrimary = cs.getPropertyValue("--primary").trim();
 
 	const roundedRect = (x, y, w, h, r) => {
 		ctx.beginPath();
@@ -52,12 +72,11 @@ export function exportMatrixPng(matchupMatrix, title) {
 		return str + "…";
 	};
 
-	// 导出图片固定白底：这张 PNG 是拿去分享的，跟随站点主题反而不便于阅读
-	ctx.fillStyle = "#ffffff";
+	ctx.fillStyle = pal.bg;
 	ctx.fillRect(0, 0, logicalW, logicalH);
 
 	// Title
-	ctx.fillStyle = cTextSecondary;
+	ctx.fillStyle = pal.textSecondary;
 	ctx.font = "bold 16px sans-serif";
 	ctx.textBaseline = "middle";
 	ctx.fillText(title, pad, pad + titleH / 2);
@@ -72,16 +91,16 @@ export function exportMatrixPng(matchupMatrix, title) {
 		ctx.save();
 		ctx.translate(cx, pad + titleH + colHeaderH - 10);
 		ctx.rotate(-Math.PI / 4);
-		ctx.fillStyle = cTextMuted;
+		ctx.fillStyle = pal.textMuted;
 		ctx.font = colFont;
 		ctx.textAlign = "left";
 		ctx.textBaseline = "middle";
-		ctx.fillText(truncate(col, 72, colFont), 0, 0);
+		ctx.fillText(truncate(formatCol(col), 76, colFont), 0, 0);
 		ctx.restore();
 	});
 
 	// Grid lines
-	ctx.strokeStyle = cBorder;
+	ctx.strokeStyle = pal.border;
 	ctx.lineWidth = 1;
 	myRows.forEach((_, ri) => {
 		const y = startY + ri * cellH;
@@ -97,21 +116,21 @@ export function exportMatrixPng(matchupMatrix, title) {
 		const y = startY + ri * cellH;
 		const cy = y + cellH / 2;
 
-		ctx.fillStyle = cText;
+		ctx.fillStyle = pal.text;
 		ctx.font = rowLabelFont;
 		ctx.textAlign = "left";
 		ctx.textBaseline = "middle";
-		ctx.fillText(truncate(row, rowHeaderW - 8, rowLabelFont), pad, cy);
+		ctx.fillText(truncate(formatRow(row), rowHeaderW - 10, rowLabelFont), pad, cy);
 
 		oppCols.forEach((col, ci) => {
 			const x = startX + ci * cellW;
 			const cell = matrix[row]?.[col];
 
 			if (!cell) {
-				ctx.fillStyle = cBackground;
+				ctx.fillStyle = pal.emptyBg;
 				roundedRect(x + 3, y + 4, cellW - 6, cellH - 8, 6);
 				ctx.fill();
-				ctx.fillStyle = cPrimary;
+				ctx.fillStyle = pal.emptyFg;
 				ctx.font = "13px sans-serif";
 				ctx.textAlign = "center";
 				ctx.textBaseline = "middle";
@@ -146,7 +165,7 @@ export function exportMatrixPng(matchupMatrix, title) {
 		ctx.fillStyle = `hsla(${hue}, 55%, 45%, 0.88)`;
 		ctx.fillRect(legendStartX + i, legendY, 1, 8);
 	}
-	ctx.fillStyle = cTextMuted;
+	ctx.fillStyle = pal.textMuted;
 	ctx.font = "10px sans-serif";
 	ctx.textAlign = "right";
 	ctx.textBaseline = "top";

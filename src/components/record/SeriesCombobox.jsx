@@ -24,7 +24,11 @@ export default function SeriesCombobox({
 	const { jpNeostandardMap, neostandardMap, cnNeostandardMap, translationMap } = useOptions();
 	const { t } = useLocale();
 	const [query, setQuery] = useState("");
-	const [side, setSide] = useState("jp");
+	const [side, setSide] = useState(() => {
+		if (value && cnNeostandardMap?.[value]) return "cn";
+		if (value && neostandardMap?.[value]) return "en";
+		return "jp";
+	});
 	const [editing, setEditing] = useState(() => !value);
 	const inputRef = useRef(null);
 	const focusPendingRef = useRef(false);

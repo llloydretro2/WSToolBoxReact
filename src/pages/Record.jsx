@@ -2,6 +2,9 @@ import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } f
 import { apiRequest } from "../utils/api.js";
 import { useLocale } from "../contexts/LocaleContext";
 import { useAuth } from "../contexts/AuthContext";
+import { useOptions } from "../contexts/OptionsContext";
+import { useTheme } from "../contexts/ThemeContext";
+import { PageShell } from "../components/ui";
 import {
 	DRAFT_KEY, VIEW_KEY, CLEAR_ON_SUBMIT, EMPTY_FORM,
 	emptyForm, writeJSON, presetRange, clearLegacyKeys, loadPersisted, draftToFormState,
@@ -15,27 +18,25 @@ import {
 	computeCurrentStreak,
 	computeLongestWinStreak,
 	computeTrendData,
-	computeMatchupMatrix,
 	computeDeckData,
 	computeTagData,
 	computeGoesFirstStats,
 	computeCardStats,
 } from "../utils/recordStats.js";
-import AnalysisDialog from "../components/record/AnalysisDialog.jsx";
 import RecordCreateTab from "../components/record/RecordCreateTab.jsx";
-import RecordQueryTab from "../components/record/RecordQueryTab.jsx";
+import RecordFilterBar from "../components/record/RecordFilterBar.jsx";
+import RecordHistoryTab from "../components/record/RecordHistoryTab.jsx";
+import RecordAnalyticsTab from "../components/record/RecordAnalyticsTab.jsx";
 import {
+	TagsManageDialog,
 	ExportDialog,
 	EditRecordDialog,
 	RenameDialog,
 	DeleteRecordDialog,
 	ResetDialog,
 } from "../components/record/RecordDialogs.jsx";
-import { EXPORT_CARD_BG } from "../components/record/StatsCard.jsx";
-import { EXPORT_MODULE_IDS } from "../components/record/exportModules.js";
+import { EXPORT_MODULE_IDS, EXPORT_CARD_THEMES } from "../components/record/exportModules.js";
 
-// 把一条新录入的卡组名并进本地历史：已存在就 count+1 并前移，不存在就插到最前。
-// 保持「常用的排前面」这个排序语义，与后端 /deck-names 一致。
 const mergeDeckName = (rows, deck, series) => {
 	if (!deck) return rows;
 	const i = rows.findIndex((r) => r.deck === deck && r.series === series);
@@ -45,14 +46,11 @@ const mergeDeckName = (rows, deck, series) => {
 	return [{ ...hit, count: hit.count + 1 }, ...next];
 };
 
-// 四个必填字段 → 对应的 locale key。
-// 卡组名 / 系列锁定成胶囊后 input 会离开 DOM，浏览器原生 required 校验随之失效，
-// 所以提交时必须手动兜底一遍，否则空字段能静默提交。
 const REQUIRED_FIELDS = [
-	["playerDeckName",   "record.form.myDeckName"],
-	["playerSeries",     "record.form.mySeries"],
+	["playerSeries", "record.form.mySeries"],
+	["playerDeckName", "record.form.myDeckName"],
+	["opponentSeries", "record.form.opponentSeries"],
 	["opponentDeckName", "record.form.opponentDeckName"],
-	["opponentSeries",   "record.form.opponentSeries"],
 ];
 
 const suggestFor = (rows, series) => {
@@ -60,19 +58,36 @@ const suggestFor = (rows, series) => {
 	return scoped.map((r) => ({ value: r.deck, count: r.count }));
 };
 
-const Record = () => {
-	const { t } = useLocale();
-	const { user } = useAuth();
+const toLocalYmd = (timestamp) => {
+	if (!timestamp) return "";
+	const d = new Date(timestamp);
+	if (Number.isNaN(d.getTime())) return "";
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
-	// 存档只读一次，供下面各 state 的惰性初始化共用
+const rankUnique = (values) => {
+	const counts = new Map();
+	for (const v of values) {
+		if (!v) continue;
+		counts.set(v, (counts.get(v) || 0) + 1);
+	}
+	return [...counts.entries()]
+		.sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+		.map(([val]) => val);
+};
+
+const Record = () => {
+	const { t, locale } = useLocale();
+	const { user } = useAuth();
+	const { translationMap } = useOptions();
+	const { isDark } = useTheme();
+
 	const bootRef = useRef(null);
 	if (bootRef.current === null) bootRef.current = loadPersisted();
 	const boot = bootRef.current;
 
 	const [rawRecords, setRawRecords] = useState([]);
 	const [fetchError, setFetchError] = useState(false);
-	// 卡组名历史（补全用）。必须声明在下面 playerDeckSuggestions 等 useMemo 之前——
-	// useMemo 的工厂在渲染期就执行，引用尚未初始化的 const 会抛 TDZ ReferenceError。
 	const [deckNames, setDeckNames] = useState({ player: [], opponent: [] });
 	const [loading, setLoading] = useState(true);
 	const [tabValue, setTabValue] = useState(boot.tabValue);
@@ -80,14 +95,17 @@ const Record = () => {
 	const hasFetchedRef = useRef(false);
 	const [datePreset, setDatePreset] = useState(boot.preset);
 	const [formState, setFormState] = useState(() => draftToFormState(boot.draft));
+	const [resultError, setResultError] = useState(false);
 	const [editDialog, setEditDialog] = useState({ open: false, record: null });
 	const [editFormState, setEditFormState] = useState({});
 	const [deleteDialog, setDeleteDialog] = useState({ open: false, record: null });
 	const [resetDialogOpen, setResetDialogOpen] = useState(false);
+	const [tagsModalOpen, setTagsModalOpen] = useState(false);
 	const [exportDialog, setExportDialog] = useState(() => ({
 		open: false,
 		step: "select",
 		selected: EXPORT_MODULE_IDS.map((m) => m.id),
+		cardTheme: "dark",
 	}));
 	const cardRef = useRef(null);
 	const [startDate, setStartDate] = useState(boot.range.start);
@@ -95,8 +113,6 @@ const Record = () => {
 	const [tags, setTags] = useState([]);
 	const [renameDialog, setRenameDialog] = useState({ open: false, field: "playerDeckName", oldValue: "", newValue: "" });
 	const [toast, setToast] = useState(null);
-	const [analysisDialogOpen, setAnalysisDialogOpen] = useState(false);
-	const [analysisTab, setAnalysisTab] = useState(0);
 	const [seriesSort, setSeriesSort] = useState("total");
 	const [trendPeriod, setTrendPeriod] = useState("month");
 	const [deckFilter, setDeckFilter] = useState(null);
@@ -104,7 +120,16 @@ const Record = () => {
 	const [visibleCount, setVisibleCount] = useState(20);
 	const [searchQuery, setSearchQuery] = useState("");
 
-	// 选了系列就只推荐该系列下用过的卡组；未选系列时给全量。
+	const neoTranslations = translationMap?.neostandard;
+	const formatSeries = useCallback(
+		(raw) => {
+			if (!raw) return "";
+			if (locale === "zh" && neoTranslations?.[raw]) return neoTranslations[raw];
+			return raw;
+		},
+		[locale, neoTranslations]
+	);
+
 	const playerDeckSuggestions = useMemo(
 		() => suggestFor(deckNames.player, formState.playerSeries),
 		[deckNames.player, formState.playerSeries]
@@ -122,23 +147,41 @@ const Record = () => {
 		[deckNames.opponent, editFormState.opponentSeries]
 	);
 
-	// 必填校验失败时用这些 ref 把对应字段拆回输入态并聚焦（见 REQUIRED_FIELDS 注释）
-	const fieldRefs = {
-		playerDeckName:   useRef(null),
-		playerSeries:     useRef(null),
-		opponentDeckName: useRef(null),
-		opponentSeries:   useRef(null),
-	};
+	const renameSuggestionsByField = useMemo(() => ({
+		playerDeckName: rankUnique(rawRecords.map((r) => r.playerDeckName)),
+		opponentDeckName: rankUnique(rawRecords.map((r) => r.opponentDeckName)),
+		playerSeries: rankUnique(rawRecords.map((r) => r.playerSeries)),
+		opponentSeries: rankUnique(rawRecords.map((r) => r.opponentSeries)),
+	}), [rawRecords]);
 
-	// 编辑对话框用独立的一套 ref（两处字段会同时存在于 DOM 中）
-	const editFieldRefs = {
-		playerDeckName:   useRef(null),
-		playerSeries:     useRef(null),
+	const deckOptions = useMemo(() => {
+		const map = new Map();
+		for (const rec of rawRecords) {
+			const rawSeries = rec.playerSeries || "";
+			const rawDeck = rec.playerDeckName || "";
+			const key = `${rawSeries}\x00${rawDeck}`;
+			const cur = map.get(key);
+			if (cur) cur.total++;
+			else map.set(key, { rawSeries, rawDeck, total: 1 });
+		}
+		return [...map.values()].sort((a, b) => b.total - a.total);
+	}, [rawRecords]);
+
+	const fieldRefs = {
+		playerDeckName: useRef(null),
+		playerSeries: useRef(null),
 		opponentDeckName: useRef(null),
-		opponentSeries:   useRef(null),
+		opponentSeries: useRef(null),
+	};
+	const editFieldRefs = {
+		playerDeckName: useRef(null),
+		playerSeries: useRef(null),
+		opponentDeckName: useRef(null),
+		opponentSeries: useRef(null),
 	};
 
 	const updateFormField = (field, value) => {
+		if (field === "result" && value) setResultError(false);
 		setFormState((prev) => ({ ...prev, [field]: value }));
 	};
 
@@ -153,7 +196,7 @@ const Record = () => {
 		try {
 			const params = new URLSearchParams();
 			if (start) params.set("startDate", new Date(start).toISOString());
-			if (end)   params.set("endDate",   new Date(end).toISOString());
+			if (end) params.set("endDate", new Date(end).toISOString());
 			const qs = params.toString();
 			const res = await apiRequest(`/api/matches/history${qs ? `?${qs}` : ""}`, {
 				signal: controller.signal,
@@ -172,7 +215,6 @@ const Record = () => {
 		}
 	};
 
-	// 卡组名历史，供创建表单的输入补全。
 	const fetchDeckNames = async () => {
 		try {
 			const res = await apiRequest("/api/matches/deck-names");
@@ -191,27 +233,24 @@ const Record = () => {
 		}
 	};
 
-	// 挂载后的一次性收尾：旧格式迁移 + 首次拉取历史
 	useEffect(() => {
 		if (boot.isLegacy) {
 			writeJSON(DRAFT_KEY, draftRef.current);
 			writeJSON(VIEW_KEY, {
 				tabValue: boot.tabValue,
 				datePreset: boot.preset,
+				compact: boot.compact,
 				startDate: boot.range.start ? boot.range.start.toISOString() : null,
-				endDate:   boot.range.end   ? boot.range.end.toISOString()   : null,
+				endDate: boot.range.end ? boot.range.end.toISOString() : null,
 			});
 			clearLegacyKeys();
 		}
 
-		if (boot.tabValue === 1) getHistory(boot.range);
+		if (boot.tabValue === 1 || boot.tabValue === 2) getHistory(boot.range);
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-	// 挂载时加载标签库与卡组名历史（创建表单 Tab 0 也需要）
 	useEffect(() => { fetchTags(); fetchDeckNames(); }, []); // mount-only
 
-	// ── 草稿写入 ──────────────────────────────────────────────────────────────
-	// debounce 400ms，避免逐字符写盘；draftRef 供离开页面时的兜底 flush 读取最新值。
 	const draftRef = useRef(formState);
 	draftRef.current = formState;
 
@@ -220,7 +259,6 @@ const Record = () => {
 		return () => clearTimeout(id);
 	}, [formState]);
 
-	// 离开页面时兜底：debounce 可能还没到期。
 	useEffect(() => {
 		const flush = () => writeJSON(DRAFT_KEY, draftRef.current);
 		const onVisibility = () => { if (document.visibilityState === "hidden") flush(); };
@@ -233,18 +271,16 @@ const Record = () => {
 		};
 	}, []);
 
-	// 视图状态（页签 + 日期筛选）与表单草稿分开存，互不影响
 	useEffect(() => {
 		writeJSON(VIEW_KEY, {
 			tabValue,
 			datePreset,
 			compact,
 			startDate: startDate ? startDate.toISOString() : null,
-			endDate:   endDate   ? endDate.toISOString()   : null,
+			endDate: endDate ? endDate.toISOString() : null,
 		});
 	}, [tabValue, datePreset, startDate, endDate, compact]);
 
-	// 自定义日期变更时自动向服务器重新请求
 	useEffect(() => {
 		if (datePreset === "custom" && hasFetchedRef.current) {
 			setVisibleCount(20);
@@ -272,10 +308,18 @@ const Record = () => {
 	};
 	useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
+	const switchTab = (nextTab) => {
+		if ((nextTab === 1 || nextTab === 2) && !hasFetchedRef.current) {
+			setLoading(true);
+			getHistory({ start: startDate, end: endDate });
+		}
+		if (nextTab === 1 || nextTab === 2) fetchTags();
+		setTabValue(nextTab);
+	};
+
 	const handleCreateSubmit = async (e) => {
 		e.preventDefault();
 
-		// 手动必填校验：胶囊态下 input 不在 DOM 里，原生 required 不会触发。
 		const missing = REQUIRED_FIELDS.find(
 			([f]) => !String(formState[f] ?? "").trim()
 		);
@@ -285,10 +329,16 @@ const Record = () => {
 			fieldRefs[field].current?.unlock();
 			return;
 		}
+		if (!String(formState.result ?? "").trim()) {
+			setResultError(true);
+			showToast(t("record.form.requiredMissing", { field: t("record.form.resultLabel") }), "error");
+			return;
+		}
+		setResultError(false);
 
 		const userName = user?.username;
 		if (!userName) {
-			console.error("未登录或无法获取用户名，提交记录失败");
+			showToast(t("errors.authExpired"), "error");
 			return;
 		}
 		const data = {
@@ -302,6 +352,9 @@ const Record = () => {
 			tags: formState.tags,
 		};
 		if (formState.notes.trim()) data.notes = formState.notes.trim();
+		if (formState.matchDate) {
+			data.timestamp = new Date(`${formState.matchDate}T12:00:00`).toISOString();
+		}
 
 		try {
 			const res = await apiRequest(`/api/matches/create`, {
@@ -310,7 +363,7 @@ const Record = () => {
 			});
 			await res.json();
 			setDeckNames((prev) => ({
-				player:   mergeDeckName(prev.player,   data.playerDeckName,   data.playerSeries),
+				player: mergeDeckName(prev.player, data.playerDeckName, data.playerSeries),
 				opponent: mergeDeckName(prev.opponent, data.opponentDeckName, data.opponentSeries),
 			}));
 			setFormState((prev) => {
@@ -321,10 +374,11 @@ const Record = () => {
 			hasFetchedRef.current = false;
 			showToast(t("record.form.saved"), "success", {
 				label: t("record.form.viewRecords"),
-				onClick: () => { setTabValue(1); setLoading(true); getHistory({ start: startDate, end: endDate }); },
+				onClick: () => switchTab(1),
 			});
 		} catch (err) {
 			console.error("Failed to submit record:", err);
+			showToast(t("errors.requestFailed"), "error");
 		}
 	};
 
@@ -352,6 +406,7 @@ const Record = () => {
 			await apiRequest(`/api/tags/${encodeURIComponent(name)}`, { method: "DELETE" });
 			setTags((prev) => prev.filter((tg) => tg !== name));
 			setRawRecords((prev) => prev.map((r) => ({ ...r, tags: (r.tags || []).filter((tg) => tg !== name) })));
+			if (tagFilter === name) setTagFilter(null);
 			showToast(t("record.tags.deleteSuccess"));
 			return true;
 		} catch (err) {
@@ -371,6 +426,7 @@ const Record = () => {
 			});
 			setTags((prev) => prev.map((tg) => tg === oldName ? trimmed : tg).sort());
 			setRawRecords((prev) => prev.map((r) => ({ ...r, tags: (r.tags || []).map((tg) => tg === oldName ? trimmed : tg) })));
+			if (tagFilter === oldName) setTagFilter(trimmed);
 			showToast(t("record.tags.renameSuccess"));
 		} catch (err) {
 			if (err?.status === 409) showToast(t("record.tags.existsError"), "error");
@@ -397,17 +453,19 @@ const Record = () => {
 		}
 	};
 
-	// RecordCard 是 memo 组件，这两个回调必须保持引用稳定，否则 memo 会被击穿
 	const openEdit = useCallback((record) => {
+		const matchDate = toLocalYmd(record.timestamp);
 		setEditFormState({
-			playerDeckName:   record.playerDeckName   || "",
+			playerDeckName: record.playerDeckName || "",
 			opponentDeckName: record.opponentDeckName || "",
-			playerSeries:     record.playerSeries     || "",
-			opponentSeries:   record.opponentSeries   || "",
-			result:           record.result           || "",
-			notes:            record.notes            || "",
-			goesFirst:        record.goesFirst        ?? null,
-			tags:             record.tags             || [],
+			playerSeries: record.playerSeries || "",
+			opponentSeries: record.opponentSeries || "",
+			result: record.result || "",
+			notes: record.notes || "",
+			goesFirst: record.goesFirst ?? null,
+			tags: record.tags || [],
+			matchDate,
+			originalMatchDate: matchDate,
 		});
 		setEditDialog({ open: true, record });
 	}, []);
@@ -428,13 +486,36 @@ const Record = () => {
 			editFieldRefs[field].current?.unlock();
 			return;
 		}
+		if (!editFormState.result) {
+			showToast(t("record.form.requiredMissing", { field: t("record.form.resultLabel") }), "error");
+			return;
+		}
+
+		const payload = {
+			playerDeckName: editFormState.playerDeckName,
+			opponentDeckName: editFormState.opponentDeckName,
+			playerSeries: editFormState.playerSeries,
+			opponentSeries: editFormState.opponentSeries,
+			result: editFormState.result,
+			notes: editFormState.notes,
+			goesFirst: editFormState.goesFirst,
+			tags: editFormState.tags,
+		};
+		if (editFormState.matchDate && editFormState.matchDate !== editFormState.originalMatchDate) {
+			payload.timestamp = new Date(`${editFormState.matchDate}T12:00:00`).toISOString();
+		}
+
 		try {
 			const res = await apiRequest(`/api/matches/update/${editDialog.record._id}`, {
 				method: "PUT",
-				body: JSON.stringify(editFormState),
+				body: JSON.stringify(payload),
 			});
 			const updated = await res.json();
-			setRawRecords((prev) => prev.map((r) => r._id === updated._id ? updated : r));
+			setRawRecords((prev) =>
+				prev
+					.map((r) => r._id === updated._id ? updated : r)
+					.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+			);
 			setEditDialog({ open: false, record: null });
 			showToast(t("record.edit.success"));
 		} catch (err) {
@@ -453,11 +534,13 @@ const Record = () => {
 			setDeleteDialog({ open: false, record: null });
 		} catch (err) {
 			console.error("Failed to delete record:", err);
+			showToast(t("errors.requestFailed"), "error");
 		}
 	};
 
 	const resetForm = () => {
 		setFormState(emptyForm());
+		setResultError(false);
 		setResetDialogOpen(false);
 		writeJSON(DRAFT_KEY, emptyForm());
 	};
@@ -472,11 +555,9 @@ const Record = () => {
 		updateFormField("opponentSeries", "");
 	};
 
-	// ── 筛选与统计（严格基于 searchedRecords 单一数据源）──────────────────────────
-	const records = rawRecords;
-
+	// ── Single-source-of-truth filtering & stats ─────────────────────────────
 	const filteredRecords = useMemo(() => {
-		let result = records;
+		let result = rawRecords;
 		if (deckFilter) {
 			result = result.filter(
 				(rec) =>
@@ -488,7 +569,7 @@ const Record = () => {
 			result = result.filter((rec) => (rec.tags || []).includes(tagFilter));
 		}
 		return result;
-	}, [records, deckFilter, tagFilter]);
+	}, [rawRecords, deckFilter, tagFilter]);
 
 	const deferredQuery = useDeferredValue(searchQuery);
 
@@ -496,11 +577,18 @@ const Record = () => {
 		const q = deferredQuery.trim().toLowerCase();
 		if (!q) return filteredRecords;
 		return filteredRecords.filter((rec) =>
-			[rec.playerDeckName, rec.opponentDeckName,
-			 rec.playerSeries, rec.opponentSeries, rec.notes,
-			 ...(rec.tags || [])].some((v) => v?.toLowerCase().includes(q))
+			[
+				rec.playerDeckName,
+				rec.opponentDeckName,
+				rec.playerSeries,
+				rec.opponentSeries,
+				neoTranslations?.[rec.playerSeries],
+				neoTranslations?.[rec.opponentSeries],
+				rec.notes,
+				...(rec.tags || []),
+			].some((v) => v?.toLowerCase().includes(q))
 		);
-	}, [filteredRecords, deferredQuery]);
+	}, [filteredRecords, deferredQuery, neoTranslations]);
 
 	useEffect(() => { setVisibleCount(20); }, [tagFilter, deckFilter, searchQuery]);
 
@@ -523,15 +611,11 @@ const Record = () => {
 		() => computeTrendData(searchedRecords, trendPeriod),
 		[searchedRecords, trendPeriod]
 	);
-	const matchupMatrix = useMemo(
-		() => computeMatchupMatrix(searchedRecords, unknownSeriesLabel),
-		[searchedRecords, unknownSeriesLabel]
-	);
 	const deckData = useMemo(
 		() => computeDeckData(searchedRecords, unknownSeriesLabel, unknownDeckLabel),
 		[searchedRecords, unknownSeriesLabel, unknownDeckLabel]
 	);
-	const tournamentData = useMemo(() => computeTagData(searchedRecords), [searchedRecords]);
+	const tagData = useMemo(() => computeTagData(searchedRecords), [searchedRecords]);
 	const goesFirstStats = useMemo(() => computeGoesFirstStats(searchedRecords), [searchedRecords]);
 
 	const cardStats = useMemo(
@@ -543,19 +627,19 @@ const Record = () => {
 				longestWinStreak,
 				opponentSeriesWinRate,
 				deckData,
-				tagData: tournamentData,
+				tagData,
 				trendData,
 			}),
-		[searchedRecords, summary, currentStreak, longestWinStreak, opponentSeriesWinRate, deckData, tournamentData, trendData]
+		[searchedRecords, summary, currentStreak, longestWinStreak, opponentSeriesWinRate, deckData, tagData, trendData]
 	);
 
 	const getDateLabel = () =>
-		datePreset === "all"    ? t("record.filter.all")
-		: datePreset === "7d"  ? t("record.filter.last7")
-		: datePreset === "30d" ? t("record.filter.last30")
-		: startDate && endDate
-			? `${startDate.toLocaleDateString()} – ${endDate.toLocaleDateString()}`
-			: t("record.filter.custom");
+		datePreset === "all" ? t("record.filter.all")
+			: datePreset === "7d" ? t("record.filter.last7")
+				: datePreset === "30d" ? t("record.filter.last30")
+					: startDate && endDate
+						? `${startDate.toLocaleDateString()} – ${endDate.toLocaleDateString()}`
+						: t("record.filter.custom");
 
 	const activeFilters = useMemo(() => {
 		const list = [];
@@ -579,7 +663,7 @@ const Record = () => {
 			list.push({
 				key: "deck",
 				label: t("record.stats.deckFilterLabel"),
-				value: `${deckFilter.series} / ${deckFilter.deck}`,
+				value: `${formatSeries(deckFilter.series || "") || unknownSeriesLabel} / ${deckFilter.deck || unknownDeckLabel}`,
 				onClear: () => setDeckFilter(null),
 			});
 		}
@@ -592,13 +676,27 @@ const Record = () => {
 			});
 		}
 		return list;
-	}, [datePreset, tagFilter, deckFilter, searchQuery, startDate, endDate, t]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [datePreset, tagFilter, deckFilter, searchQuery, startDate, endDate, formatSeries, unknownSeriesLabel, unknownDeckLabel, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const clearAllFilters = () => {
 		setTagFilter(null);
 		setDeckFilter(null);
 		setSearchQuery("");
 		if (datePreset !== "all") applyPreset("all");
+	};
+
+	const handleToggleDeckFilter = (item) => {
+		const rawSeries = item.series === unknownSeriesLabel ? "" : item.series;
+		const rawDeck = item.deck === unknownDeckLabel ? "" : item.deck;
+		setDeckFilter((prev) =>
+			prev && prev.series === rawSeries && prev.deck === rawDeck
+				? null
+				: { series: rawSeries, deck: rawDeck }
+		);
+	};
+
+	const handleToggleTagFilter = (tagName) => {
+		setTagFilter((prev) => (prev === tagName ? null : tagName));
 	};
 
 	const handleExportCsv = () => {
@@ -610,15 +708,15 @@ const Record = () => {
 	};
 
 	const handleExportCard = async () => {
-		await new Promise((r) => setTimeout(r, 100));
+		await new Promise((r) => setTimeout(r, 120));
 		if (!cardRef.current) return;
 		try {
-			// 动态 import：html-to-image 只在点「保存」这一下用得到
 			const { toPng } = await import("html-to-image");
+			const pal = EXPORT_CARD_THEMES[exportDialog.cardTheme] || EXPORT_CARD_THEMES.dark;
 			const dataUrl = await toPng(cardRef.current, {
 				pixelRatio: 2,
-				backgroundColor: EXPORT_CARD_BG,
-				width:  cardRef.current.offsetWidth,
+				backgroundColor: pal.bg,
+				width: cardRef.current.offsetWidth,
 				height: cardRef.current.offsetHeight,
 			});
 			const link = document.createElement("a");
@@ -627,21 +725,39 @@ const Record = () => {
 			link.click();
 		} catch (err) {
 			console.error("导出失败:", err);
+			showToast(t("errors.requestFailed"), "error");
 		}
 	};
 
-	const exportMatrixPNG = () => exportMatrixPng(matchupMatrix, t("record.stats.matchupTitle"));
+	const handleExportMatrix = (matrix, formatRow, formatCol) => {
+		exportMatrixPng(matrix, t("record.stats.matchupTitle"), {
+			theme: isDark ? "dark" : "light",
+			formatRow,
+			formatCol,
+		});
+	};
+
+	const handleOpenExport = () => {
+		setExportDialog((d) => ({
+			...d,
+			open: true,
+			step: "select",
+			cardTheme: isDark ? "dark" : "light",
+		}));
+	};
 
 	return (
-		<div className="max-w-5xl mx-auto px-4 sm:px-6 pb-8 sm:py-10">
+		<PageShell size="lg">
 			{/* ── Toast ───────────────────────────────── */}
 			{toast && (
-				<div className={`fixed top-5 left-1/2 -translate-x-1/2 z-[var(--z-toast)] px-4 py-2.5 rounded-xl shadow-lg text-sm font-bold transition-all flex items-center gap-3 ${
-					toast.type === "error" ? "bg-[var(--danger)] text-white" : "bg-[var(--accent)] text-[var(--accent-fg)]"
-				}`}>
+				<div
+					className={`fixed top-5 left-1/2 -translate-x-1/2 z-[var(--z-toast)] px-4 py-2.5 rounded-xl shadow-lg text-sm font-bold transition-all flex items-center gap-3 ${
+						toast.type === "error" ? "bg-[var(--danger)] text-white" : "bg-[var(--accent)] text-[var(--accent-fg)]"
+					}`}>
 					<span>{toast.message}</span>
 					{toast.action && (
 						<button
+							type="button"
 							onClick={() => { toast.action.onClick(); setToast(null); }}
 							className="shrink-0 underline underline-offset-2 hover:opacity-80 transition-opacity">
 							{toast.action.label}
@@ -650,29 +766,28 @@ const Record = () => {
 				</div>
 			)}
 
-			<div className="mb-8">
+			<div className="mb-6">
 				<h1 className="text-3xl sm:text-4xl font-black tracking-tight text-[var(--text)] leading-none">
 					{t("record.title")}
 				</h1>
 			</div>
 
+			{/* ── 3-Tab Navigation ────────────────────── */}
 			<div className="flex bg-[var(--surface-tint)] border border-[var(--border)] rounded-xl p-1 mb-6">
 				{[
 					{ index: 0, label: t("record.tabs.create") },
 					{ index: 1, label: t("record.tabs.query") },
+					{ index: 2, label: t("record.tabs.analytics") },
 				].map(({ index, label }) => (
 					<button
 						key={index}
-						onClick={() => {
-							if (index === 1 && !hasFetchedRef.current) getHistory();
-							if (index === 1) fetchTags();
-							setTabValue(index);
-						}}
-						className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all duration-200
-							${tabValue === index
+						type="button"
+						onClick={() => switchTab(index)}
+						className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${
+							tabValue === index
 								? "bg-[var(--surface-solid)] text-[var(--accent)] shadow-sm"
 								: "text-[var(--text-secondary)] hover:text-[var(--text)]"
-							}`}>
+						}`}>
 						{label}
 					</button>
 				))}
@@ -690,75 +805,106 @@ const Record = () => {
 					playerDeckSuggestions={playerDeckSuggestions}
 					opponentDeckSuggestions={opponentDeckSuggestions}
 					tags={tags}
+					onCreateTag={handleCreateTag}
+					resultError={resultError}
 					t={t}
 				/>
 			)}
 
-			{tabValue === 1 && (
-				<RecordQueryTab
+			{(tabValue === 1 || tabValue === 2) && (
+				<RecordFilterBar
 					datePreset={datePreset}
 					onApplyPreset={applyPreset}
 					startDate={startDate}
 					endDate={endDate}
 					onStartDateChange={setStartDate}
 					onEndDateChange={setEndDate}
-					compact={compact}
-					onToggleCompact={() => setCompact((v) => !v)}
-					onOpenRename={() => setRenameDialog((d) => ({ ...d, open: true }))}
-					onRefresh={() => { setLoading(true); getHistory({ start: startDate, end: endDate }); }}
+					deckFilter={deckFilter}
+					onDeckFilterChange={setDeckFilter}
+					deckOptions={deckOptions}
+					formatSeries={formatSeries}
 					searchQuery={searchQuery}
-					deferredQuery={deferredQuery}
 					onSearchChange={setSearchQuery}
 					tags={tags}
-					onCreateTag={handleCreateTag}
-					onRenameTag={handleRenameTag}
-					onDeleteTag={handleDeleteTag}
+					tagFilter={tagFilter}
+					onTagFilterChange={setTagFilter}
+					activeFilters={activeFilters}
+					onClearAllFilters={clearAllFilters}
+					matchCount={summary.total}
+					searchedRecordsCount={searchedRecords.length}
+					onRefresh={() => { setLoading(true); getHistory({ start: startDate, end: endDate }); }}
+					onOpenTagsModal={() => setTagsModalOpen(true)}
+					onOpenRename={() => setRenameDialog((d) => ({ ...d, open: true }))}
+					onOpenExport={handleOpenExport}
+					onExportCsv={handleExportCsv}
+					t={t}
+				/>
+			)}
+
+			{tabValue === 1 && (
+				<RecordHistoryTab
 					loading={loading}
 					fetchError={fetchError}
-					recordsCount={records.length}
+					recordsCount={rawRecords.length}
 					searchedRecords={searchedRecords}
 					visibleCount={visibleCount}
 					onLoadMore={() => setVisibleCount((v) => v + 20)}
-					tagFilter={tagFilter}
-					onTagFilterChange={setTagFilter}
-					onClearSearchFilters={() => { setDeckFilter(null); setTagFilter(null); setSearchQuery(""); }}
-					activeFilters={activeFilters}
-					onClearAllFilters={clearAllFilters}
+					compact={compact}
+					onSetCompact={setCompact}
+					deferredQuery={deferredQuery}
+					formatSeries={formatSeries}
 					summary={summary}
-					onOpenAnalysis={(tab) => { setAnalysisTab(tab); setAnalysisDialogOpen(true); }}
-					onOpenExport={() => setExportDialog((d) => ({ ...d, open: true }))}
-					onExportCsv={handleExportCsv}
+					onRefresh={() => { setLoading(true); getHistory({ start: startDate, end: endDate }); }}
+					onClearSearchFilters={() => { setDeckFilter(null); setTagFilter(null); setSearchQuery(""); }}
+					onSwitchToAnalytics={() => switchTab(2)}
 					onEditRecord={openEdit}
 					onDeleteRecord={openDelete}
 					t={t}
 				/>
 			)}
 
-			{analysisDialogOpen && (
-				<AnalysisDialog
-					onClose={() => setAnalysisDialogOpen(false)}
-					analysisTab={analysisTab}
-					setAnalysisTab={setAnalysisTab}
-					seriesSort={seriesSort}
-					setSeriesSort={setSeriesSort}
-					trendPeriod={trendPeriod}
-					setTrendPeriod={setTrendPeriod}
+			{tabValue === 2 && (
+				<RecordAnalyticsTab
+					loading={loading}
+					fetchError={fetchError}
+					recordsCount={rawRecords.length}
+					searchedRecords={searchedRecords}
 					summary={summary}
 					recentForm={recentForm}
 					currentStreak={currentStreak}
 					longestWinStreak={longestWinStreak}
 					trendData={trendData}
+					trendPeriod={trendPeriod}
+					onChangeTrendPeriod={setTrendPeriod}
 					goesFirstStats={goesFirstStats}
 					mySeriesWinRate={mySeriesWinRate}
 					opponentSeriesWinRate={opponentSeriesWinRate}
-					tagData={tournamentData}
 					deckData={deckData}
-					matchupMatrix={matchupMatrix}
-					onSelectDeck={(item) => {
-						setDeckFilter({ series: item.series, deck: item.deck });
-						setAnalysisDialogOpen(false);
-					}}
-					onExportMatrix={exportMatrixPNG}
+					tagData={tagData}
+					seriesSort={seriesSort}
+					onChangeSeriesSort={setSeriesSort}
+					deckFilter={deckFilter}
+					onToggleDeckFilter={handleToggleDeckFilter}
+					tagFilter={tagFilter}
+					onToggleTagFilter={handleToggleTagFilter}
+					formatSeries={formatSeries}
+					unknownSeriesLabel={unknownSeriesLabel}
+					unknownDeckLabel={unknownDeckLabel}
+					onExportMatrix={handleExportMatrix}
+					onOpenExport={handleOpenExport}
+					onRefresh={() => { setLoading(true); getHistory({ start: startDate, end: endDate }); }}
+					onClearSearchFilters={() => { setDeckFilter(null); setTagFilter(null); setSearchQuery(""); }}
+					t={t}
+				/>
+			)}
+
+			{tagsModalOpen && (
+				<TagsManageDialog
+					tags={tags}
+					onCreateTag={handleCreateTag}
+					onRenameTag={handleRenameTag}
+					onDeleteTag={handleDeleteTag}
+					onClose={() => setTagsModalOpen(false)}
 					t={t}
 				/>
 			)}
@@ -767,6 +913,8 @@ const Record = () => {
 				<ExportDialog
 					step={exportDialog.step}
 					selected={exportDialog.selected}
+					cardTheme={exportDialog.cardTheme}
+					onChangeCardTheme={(cardTheme) => setExportDialog((d) => ({ ...d, cardTheme }))}
 					onChangeSelected={(selected) => setExportDialog((d) => ({ ...d, selected }))}
 					onStepChange={(step) => setExportDialog((d) => ({ ...d, step }))}
 					onClose={() => setExportDialog((d) => ({ ...d, open: false, step: "select" }))}
@@ -775,6 +923,7 @@ const Record = () => {
 					cardStats={cardStats}
 					username={user?.username}
 					dateLabel={getDateLabel()}
+					formatSeries={formatSeries}
 					t={t}
 				/>
 			)}
@@ -787,6 +936,7 @@ const Record = () => {
 					playerDeckSuggestions={editPlayerDeckSuggestions}
 					opponentDeckSuggestions={editOpponentDeckSuggestions}
 					tags={tags}
+					onCreateTag={handleCreateTag}
 					onClose={() => setEditDialog({ open: false, record: null })}
 					onSave={handleSaveEdit}
 					t={t}
@@ -796,6 +946,7 @@ const Record = () => {
 			{renameDialog.open && (
 				<RenameDialog
 					dialogState={renameDialog}
+					suggestionsByField={renameSuggestionsByField}
 					onChangeDialogState={(patch) => setRenameDialog((d) => ({ ...d, ...patch }))}
 					onClose={() => setRenameDialog((d) => ({ ...d, open: false }))}
 					onConfirm={handleBatchRename}
@@ -819,7 +970,7 @@ const Record = () => {
 					t={t}
 				/>
 			)}
-		</div>
+		</PageShell>
 	);
 };
 

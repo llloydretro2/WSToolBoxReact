@@ -23,11 +23,13 @@ export function computeSummary(records) {
 		if (rec.result === "win") wins++;
 		else if (rec.result === "lose") losses++;
 	}
-	return { total, wins, losses, winRate: toWinRate(wins, total) };
+	const draws = total - wins - losses;
+	return { total, wins, losses, draws, winRate: toWinRate(wins, total) };
 }
 
 export function computeSeriesWinRate(records, field, unknownLabel) {
 	const map = {};
+	const allTotal = records.length;
 	records.forEach((rec) => {
 		const key = rec[field] || unknownLabel;
 		if (!map[key]) map[key] = { total: 0, wins: 0, losses: 0, draws: 0 };
@@ -37,6 +39,7 @@ export function computeSeriesWinRate(records, field, unknownLabel) {
 		.map(([name, s]) => ({
 			name,
 			...s,
+			share: allTotal > 0 ? ((s.total / allTotal) * 100).toFixed(1) : "0.0",
 			winRate: toWinRate(s.wins, s.total),
 		}))
 		.sort((a, b) => b.total - a.total);
@@ -77,6 +80,28 @@ export function computeLongestWinStreak(records) {
 
 export function computeTrendData(records, period = "month") {
 	if (!records.length) return [];
+	if (period === "rolling") {
+		if (records.length < 2) return [];
+		const sorted = [...records].sort(
+			(a, b) => new Date(a.timestamp) - new Date(b.timestamp)
+		);
+		return sorted.map((rec, i) => {
+			const slice = sorted.slice(Math.max(0, i - 9), i + 1);
+			const wins = slice.filter((r) => r.result === "win").length;
+			return {
+				key: `#${i + 1}`,
+				label: `#${i + 1}`,
+				index: i + 1,
+				total: slice.length,
+				wins,
+				winRate: slice.length > 0 ? (wins / slice.length) * 100 : 0,
+				timestamp: rec.timestamp,
+				opponentSeries: rec.opponentSeries || "",
+				opponentDeckName: rec.opponentDeckName || "",
+				result: rec.result,
+			};
+		});
+	}
 	const groups = {};
 	records.forEach((rec) => {
 		const date = new Date(rec.timestamp);
@@ -106,25 +131,37 @@ export function computeTrendData(records, period = "month") {
 		}));
 }
 
-export function computeMatchupMatrix(records, unknownLabel) {
+export function computeMatchupMatrix(records, unknownLabel, options = {}) {
+	const {
+		rowMode = "series",
+		unknownDeck = "",
+		sortByCount = false,
+		maxOppCols = 0,
+	} = options;
 	const matrix = {};
-	const mySeriesSet = new Set();
-	const oppSeriesSet = new Set();
+	const rowTotals = {};
+	const colTotals = {};
 	records.forEach((rec) => {
-		const ms = rec.playerSeries || unknownLabel;
+		const ms =
+			rowMode === "deck"
+				? `${rec.playerSeries || unknownLabel} / ${rec.playerDeckName || unknownDeck || unknownLabel}`
+				: (rec.playerSeries || unknownLabel);
 		const os = rec.opponentSeries || unknownLabel;
-		mySeriesSet.add(ms);
-		oppSeriesSet.add(os);
+		rowTotals[ms] = (rowTotals[ms] || 0) + 1;
+		colTotals[os] = (colTotals[os] || 0) + 1;
 		if (!matrix[ms]) matrix[ms] = {};
 		if (!matrix[ms][os]) matrix[ms][os] = { total: 0, wins: 0 };
 		matrix[ms][os].total++;
 		if (rec.result === "win") matrix[ms][os].wins++;
 	});
-	return {
-		matrix,
-		myRows: [...mySeriesSet].sort(),
-		oppCols: [...oppSeriesSet].sort(),
-	};
+	const sortKeys = (keys, totals) =>
+		sortByCount
+			? keys.sort((a, b) => (totals[b] - totals[a]) || a.localeCompare(b))
+			: keys.sort();
+	const myRows = sortKeys(Object.keys(rowTotals), rowTotals);
+	let oppCols = sortKeys(Object.keys(colTotals), colTotals);
+	if (maxOppCols > 0) oppCols = oppCols.slice(0, maxOppCols);
+	return { matrix, myRows, oppCols };
 }
 
 export function computeDeckData(records, unknownSeries, unknownDeck) {
@@ -171,15 +208,22 @@ export function computeTagData(records) {
 export function computeGoesFirstStats(records) {
 	const firstRecs = records.filter((r) => r.goesFirst === true);
 	const secondRecs = records.filter((r) => r.goesFirst === false);
-	const rate = (recs) =>
-		recs.length === 0
-			? null
-			: Math.round((recs.filter((r) => r.result === "win").length / recs.length) * 100);
+	const firstWins = firstRecs.filter((r) => r.result === "win").length;
+	const secondWins = secondRecs.filter((r) => r.result === "win").length;
+	const knownTotal = firstRecs.length + secondRecs.length;
+	const firstShare = knownTotal > 0 ? Math.round((firstRecs.length / knownTotal) * 100) : null;
+	const secondShare = firstShare === null ? null : 100 - firstShare;
+	const rate = (wins, len) => (len === 0 ? null : Math.round((wins / len) * 100));
 	return {
-		firstRate: rate(firstRecs),
+		firstRate: rate(firstWins, firstRecs.length),
 		firstTotal: firstRecs.length,
-		secondRate: rate(secondRecs),
+		firstWins,
+		secondRate: rate(secondWins, secondRecs.length),
 		secondTotal: secondRecs.length,
+		secondWins,
+		knownTotal,
+		firstShare,
+		secondShare,
 	};
 }
 
@@ -199,6 +243,7 @@ export function computeCardStats({
 		total: summary.total,
 		wins: summary.wins,
 		losses: summary.losses,
+		draws: summary.draws,
 		winRate: summary.winRate,
 		currentStreak,
 		longestWinStreak,
@@ -207,25 +252,27 @@ export function computeCardStats({
 			firstTotal: gf.firstTotal,
 			secondRate: gf.secondRate ?? 0,
 			secondTotal: gf.secondTotal,
+			firstShare: gf.firstShare,
 		},
 		topDecks: deckData.slice(0, 3),
 		bestDeck:
 			[...deckData]
-				.sort((a, b) => parseFloat(b.winRate) - parseFloat(a.winRate))
+				.sort((a, b) => parseFloat(b.winRate) - parseFloat(a.winRate) || b.total - a.total)
 				.find((d) => d.total >= 3) || null,
-		hardestOpp: [...oppMin].sort((a, b) => parseFloat(a.winRate) - parseFloat(b.winRate))[0] || null,
-		easiestOpp: [...oppMin].sort((a, b) => parseFloat(b.winRate) - parseFloat(a.winRate))[0] || null,
+		hardestOpp: [...oppMin].sort((a, b) => parseFloat(a.winRate) - parseFloat(b.winRate) || b.total - a.total)[0] || null,
+		easiestOpp: [...oppMin].sort((a, b) => parseFloat(b.winRate) - parseFloat(a.winRate) || b.total - a.total)[0] || null,
 		topTags: tagData.slice(0, 3),
 		trendData,
 	};
 }
 
-export function sortBreakdown(items, sortKey) {
-	return [...items].sort((a, b) => {
-		if (sortKey === "winRate_desc") return parseFloat(b.winRate) - parseFloat(a.winRate);
-		if (sortKey === "winRate_asc") return parseFloat(a.winRate) - parseFloat(b.winRate);
-		if (sortKey === "wins_desc") return b.wins - a.wins;
-		if (sortKey === "wins_asc") return a.wins - b.wins;
+export function sortBreakdown(items, sortKey, minGames = 0) {
+	const filtered = minGames > 0 ? items.filter((it) => it.total >= minGames) : items;
+	return [...filtered].sort((a, b) => {
+		if (sortKey === "winRate_desc") return (parseFloat(b.winRate) - parseFloat(a.winRate)) || (b.total - a.total);
+		if (sortKey === "winRate_asc") return (parseFloat(a.winRate) - parseFloat(b.winRate)) || (b.total - a.total);
+		if (sortKey === "wins_desc") return (b.wins - a.wins) || (b.total - a.total);
+		if (sortKey === "wins_asc") return (a.wins - b.wins) || (b.total - a.total);
 		return b.total - a.total;
 	});
 }

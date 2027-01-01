@@ -58,6 +58,7 @@ section("draftToFormState — 字段恢复");
 	// 核心回归：tags 此前只写不读
 	eq("tags 能恢复", draftToFormState({ tags: ["区域赛", "8月"] }).tags, ["区域赛", "8月"]);
 
+	eq("matchDate 能恢复", draftToFormState({ matchDate: "2026-06-10" }).matchDate, "2026-06-10");
 	eq("notes 能恢复", draftToFormState({ notes: "对面爆种" }).notes, "对面爆种");
 	eq("result 能恢复", draftToFormState({ result: "lose" }).result, "lose");
 	eq("卡组名/系列能恢复",
@@ -144,11 +145,15 @@ section("loadPersisted — 新格式");
 		draftToFormState(boot.draft).goesFirst, false);
 }
 
-section("loadPersisted — 紧凑视图开关");
+section("loadPersisted — 紧凑视图开关与 3 Tab");
 {
 	storage.clear();
-	writeJSON(VIEW_KEY, { compact: true });
+	writeJSON(VIEW_KEY, { compact: true, tabValue: 2 });
 	eq("compact=true 读回", loadPersisted().compact, true);
+	eq("tabValue=2（统计看板）读回", loadPersisted().tabValue, 2);
+	storage.clear();
+	writeJSON(VIEW_KEY, { tabValue: 99 });
+	eq("非法 tabValue 回落到 0", loadPersisted().tabValue, 0);
 	storage.clear();
 	writeJSON(VIEW_KEY, { tabValue: 1 });
 	eq("未存 compact 时默认 false", loadPersisted().compact, false);

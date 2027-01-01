@@ -278,8 +278,9 @@
     "resetMyInfo": "重置我方信息",
     "resetOpponentInfo": "重置对手信息",
     "tabs": {
-      "create": "创建",
-      "query": "查询"
+      "create": "记一局",
+      "query": "战绩明细",
+      "analytics": "数据统计"
     },
     "form": {
       "myInfo": "我方",
@@ -302,6 +303,8 @@
       },
       "tagsLabel": "标签",
       "notes": "备注",
+      "matchDate": "对局日期（可选）",
+      "matchDateHint": "留空则使用当前时间，补录多局时会自动保留所选日期",
       "submitButton": "提交记录",
       "resetButton": "重置表单",
       "refreshButton": "刷新",
@@ -321,6 +324,8 @@
       "custom": "自定义",
       "dateLabel": "日期",
       "searchLabel": "搜索",
+      "allDecks": "全部卡组",
+      "manageExport": "管理与导出",
       "matchCount": "共 {{count}} 场",
       "clearAll": "清除全部"
     },
@@ -343,13 +348,19 @@
       "deleteTooltip": "删除",
       "loadError": "加载失败，请检查网络后重试",
       "retry": "重试",
-      "compactView": "紧凑视图"
+      "compactView": "紧凑视图",
+      "cardView": "卡片视图",
+      "viewMode": "视图模式",
+      "viewAnalytics": "进入统计看板"
     },
     "stats": {
       "totalLabel": "总场数",
       "winsLabel": "胜",
       "lossesLabel": "败",
+      "drawsLabel": "双败",
       "winRateLabel": "胜率",
+      "streakLabel": "连胜与状态",
+      "firstShare": "先攻率 {{rate}}%",
       "analysisLabel": "分析",
       "analysisTitle": "战绩分析",
       "tabForm": "走势",
@@ -368,6 +379,7 @@
       "trendTitle": "胜率走势",
       "trendMonth": "月",
       "trendWeek": "周",
+      "trendRolling": "近10场",
       "trendNotEnough": "数据不足，至少需要2个时间段",
       "goesFirstTitle": "先後攻胜率",
       "matchesUnit": "场",
@@ -375,6 +387,14 @@
       "opponentSeriesDesc": "按对手系列分组的胜率统计",
       "tagsDesc": "按标签分组的胜率统计",
       "deckDesc": "按我方系列+卡组名分组，点击可筛选",
+      "deckDrillHint": "点击任意卡组行即可联动筛选整个统计看板（再次点击取消）",
+      "tagDrillHint": "点击任意标签行即可联动筛选整个统计看板（再次点击取消）",
+      "metagameShare": "环境占比（对手分布 Top 5）",
+      "shareOther": "其他",
+      "minGamesAll": "全部",
+      "minGames3": "≥3场",
+      "minGames5": "≥5场",
+      "minGamesEmpty": "当前筛选下暂无满 {{min}} 场的分组",
       "seriesBreakdownTitle": "分类统计",
       "sortByTotal": "场数",
       "sortByWinRateDesc": "胜率↓",
@@ -383,6 +403,11 @@
       "sortByWinsAsc": "胜场↑",
       "matchupTitle": "对阵矩阵",
       "matchupDesc": "行：我方系列 · 列：对手系列 · 格内显示胜率",
+      "matchupDeckDesc": "行：我方卡组 · 列：对手系列 · 格内显示胜率",
+      "matrixBySeries": "按系列",
+      "matrixByDeck": "按卡组",
+      "matrixTop8": "Top 8",
+      "matrixAll": "全部对手",
       "matchupLegend": "低胜率",
       "exportPNG": "导出 PNG",
       "deckFilterLabel": "卡组筛选",
@@ -435,6 +460,7 @@
       "panelButton": "标签管理",
       "panelTitle": "标签",
       "inputPlaceholder": "新标签名称",
+      "createTagPlaceholder": "新建标签…",
       "empty": "暂无标签",
       "yes": "确认",
       "no": "取消",
@@ -453,6 +479,8 @@
       "preview": "预览",
       "back": "返回",
       "save": "保存图片",
+      "themeDark": "深色",
+      "themeLight": "浅色",
       "defaultTitle": "战绩卡片",
       "csvButton": "导出 CSV",
       "csvHeaders": {
@@ -491,7 +519,8 @@
       "goesFirst": "先手/後手胜率",
       "first": "先手",
       "second": "後手",
-      "noDataMinGames": "暂无数据（需 ≥3 场）"
+      "noDataMinGames": "暂无数据（需 ≥3 场）",
+      "trend": "近期胜率走势"
     }
   },
   "mahjongCentrepiece": {
