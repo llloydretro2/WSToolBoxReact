@@ -19,7 +19,7 @@ import FieldCapsule from "./FieldCapsule.jsx";
  * 已锁定的字段不该暴露这个入口。
  */
 export default function SeriesCombobox({
-	value, onChange, label, id, name, clearLabel, ref,
+	value, onChange, label, id, name, clearLabel, editLabel, ref,
 }) {
 	const { jpNeostandardMap, neostandardMap, cnNeostandardMap, translationMap } = useOptions();
 	const { t } = useLocale();
@@ -135,7 +135,13 @@ export default function SeriesCombobox({
 			</div>
 
 			{!editing && value ? (
-				<FieldCapsule text={selectedLabel} onAction={handleClear} actionLabel={clearLabel} />
+				<FieldCapsule
+					text={selectedLabel}
+					onAction={handleClear}
+					actionLabel={clearLabel}
+					onEdit={unlock}
+					editLabel={editLabel}
+				/>
 			) : (
 				<Combobox value={value} onChange={handleSelect} onClose={() => setQuery("")} immediate>
 					<div className="relative">
@@ -196,5 +202,6 @@ SeriesCombobox.propTypes = {
 	id:          PropTypes.string.isRequired,
 	name:        PropTypes.string.isRequired,
 	clearLabel:  PropTypes.string,
+	editLabel:   PropTypes.string,
 	ref:         PropTypes.object,
 };

@@ -6,8 +6,8 @@ import { useOptions } from "../contexts/OptionsContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { PageShell } from "../components/ui";
 import {
-	DRAFT_KEY, VIEW_KEY, CLEAR_ON_SUBMIT, EMPTY_FORM,
-	emptyForm, writeJSON, presetRange, clearLegacyKeys, loadPersisted, draftToFormState,
+	DRAFT_KEY, VIEW_KEY,
+	emptyForm, clearAfterSubmit, writeJSON, presetRange, clearLegacyKeys, loadPersisted, draftToFormState,
 } from "../utils/recordDraft.js";
 import { buildCsv, downloadCsv, CSV_COLUMNS } from "../utils/recordCsv.js";
 import { exportMatrixPng } from "../utils/recordMatrixPng.js";
@@ -92,6 +92,7 @@ const Record = () => {
 	const [loading, setLoading] = useState(true);
 	const [tabValue, setTabValue] = useState(boot.tabValue);
 	const [compact, setCompact] = useState(boot.compact);
+	const [keepOpponent, setKeepOpponent] = useState(boot.keepOpponent);
 	const hasFetchedRef = useRef(false);
 	const [datePreset, setDatePreset] = useState(boot.preset);
 	const [formState, setFormState] = useState(() => draftToFormState(boot.draft));
@@ -146,6 +147,19 @@ const Record = () => {
 		() => suggestFor(deckNames.opponent, editFormState.opponentSeries),
 		[deckNames.opponent, editFormState.opponentSeries]
 	);
+	const myRecentDecks = useMemo(() => {
+		const seen = new Set();
+		const list = [];
+		for (const row of deckNames.player) {
+			if (!row.series || !row.deck) continue;
+			const key = `${row.series}\x00${row.deck}`;
+			if (seen.has(key)) continue;
+			seen.add(key);
+			list.push({ series: row.series, deck: row.deck, count: row.count });
+			if (list.length >= 5) break;
+		}
+		return list;
+	}, [deckNames.player]);
 
 	const renameSuggestionsByField = useMemo(() => ({
 		playerDeckName: rankUnique(rawRecords.map((r) => r.playerDeckName)),
@@ -276,10 +290,11 @@ const Record = () => {
 			tabValue,
 			datePreset,
 			compact,
+			keepOpponent,
 			startDate: startDate ? startDate.toISOString() : null,
 			endDate: endDate ? endDate.toISOString() : null,
 		});
-	}, [tabValue, datePreset, startDate, endDate, compact]);
+	}, [tabValue, datePreset, startDate, endDate, compact, keepOpponent]);
 
 	useEffect(() => {
 		if (datePreset === "custom" && hasFetchedRef.current) {
@@ -366,11 +381,7 @@ const Record = () => {
 				player: mergeDeckName(prev.player, data.playerDeckName, data.playerSeries),
 				opponent: mergeDeckName(prev.opponent, data.opponentDeckName, data.opponentSeries),
 			}));
-			setFormState((prev) => {
-				const next = { ...prev };
-				CLEAR_ON_SUBMIT.forEach((f) => { next[f] = EMPTY_FORM[f]; });
-				return next;
-			});
+			setFormState((prev) => clearAfterSubmit(prev, { keepOpponent }));
 			hasFetchedRef.current = false;
 			showToast(t("record.form.saved"), "success", {
 				label: t("record.form.viewRecords"),
@@ -553,6 +564,10 @@ const Record = () => {
 	const resetOpponentInfo = () => {
 		updateFormField("opponentDeckName", "");
 		updateFormField("opponentSeries", "");
+	};
+
+	const handleSelectMyDeck = ({ series, deck }) => {
+		setFormState((prev) => ({ ...prev, playerSeries: series, playerDeckName: deck }));
 	};
 
 	// ── Single-source-of-truth filtering & stats ─────────────────────────────
@@ -804,6 +819,11 @@ const Record = () => {
 					fieldRefs={fieldRefs}
 					playerDeckSuggestions={playerDeckSuggestions}
 					opponentDeckSuggestions={opponentDeckSuggestions}
+					myRecentDecks={myRecentDecks}
+					onSelectMyDeck={handleSelectMyDeck}
+					formatSeries={formatSeries}
+					keepOpponent={keepOpponent}
+					onToggleKeepOpponent={() => setKeepOpponent((v) => !v)}
 					tags={tags}
 					onCreateTag={handleCreateTag}
 					resultError={resultError}

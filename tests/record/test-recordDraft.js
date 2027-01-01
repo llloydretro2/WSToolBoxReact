@@ -22,8 +22,8 @@ const storage = new FakeStorage();
 globalThis.localStorage = storage;
 
 const {
-	DRAFT_KEY, VIEW_KEY, CLEAR_ON_SUBMIT, EMPTY_FORM,
-	emptyForm, readJSON, writeJSON, presetRange,
+	DRAFT_KEY, VIEW_KEY, CLEAR_ON_SUBMIT, CLEAR_ON_SUBMIT_BASE, EMPTY_FORM,
+	emptyForm, clearAfterSubmit, readJSON, writeJSON, presetRange,
 	clearLegacyKeys, loadPersisted, draftToFormState,
 } = await import("../../src/utils/recordDraft.js");
 
@@ -83,14 +83,39 @@ section("emptyForm — 引用隔离");
 
 section("CLEAR_ON_SUBMIT — 提交后清空的字段");
 {
-	eq("只清胜负与先后攻", CLEAR_ON_SUBMIT, ["result", "goesFirst"]);
-	const form = { ...emptyForm(), playerDeckName: "青黄", tags: ["区域赛"], result: "win", goesFirst: false };
-	const after = { ...form };
-	CLEAR_ON_SUBMIT.forEach((f) => { after[f] = EMPTY_FORM[f]; });
-	eq("提交后 result 清空", after.result, "");
-	eq("提交后 goesFirst 清空", after.goesFirst, null);
-	eq("提交后卡组名保留", after.playerDeckName, "青黄");
-	eq("提交后标签保留", after.tags, ["区域赛"]);
+	eq("基础清空胜负/先后攻/备注", CLEAR_ON_SUBMIT_BASE, ["result", "goesFirst", "notes"]);
+	eq("默认同时清空对手信息", CLEAR_ON_SUBMIT, ["opponentSeries", "opponentDeckName", "result", "goesFirst", "notes"]);
+
+	const form = {
+		...emptyForm(),
+		playerSeries: "SAO",
+		playerDeckName: "青黄",
+		opponentSeries: "IMS",
+		opponentDeckName: "红绿",
+		tags: ["区域赛"],
+		matchDate: "2026-06-10",
+		notes: "对面爆种",
+		result: "win",
+		goesFirst: false,
+	};
+
+	const nextDefault = clearAfterSubmit(form);
+	eq("默认提交后 result 清空", nextDefault.result, "");
+	eq("默认提交后 goesFirst 清空", nextDefault.goesFirst, null);
+	eq("默认提交后 notes 清空", nextDefault.notes, "");
+	eq("默认提交后 opponentSeries 清空", nextDefault.opponentSeries, "");
+	eq("默认提交后 opponentDeckName 清空", nextDefault.opponentDeckName, "");
+	eq("默认提交后我方系列保留", nextDefault.playerSeries, "SAO");
+	eq("默认提交后我方卡组名保留", nextDefault.playerDeckName, "青黄");
+	eq("默认提交后标签保留", nextDefault.tags, ["区域赛"]);
+	eq("默认提交后补录日期保留", nextDefault.matchDate, "2026-06-10");
+
+	const nextBo3 = clearAfterSubmit(form, { keepOpponent: true });
+	eq("BO3 模式下对手系列保留", nextBo3.opponentSeries, "IMS");
+	eq("BO3 模式下对手卡组名保留", nextBo3.opponentDeckName, "红绿");
+	eq("BO3 模式下胜负仍清空", nextBo3.result, "");
+	eq("BO3 模式下先后攻仍清空", nextBo3.goesFirst, null);
+	eq("BO3 模式下备注仍清空", nextBo3.notes, "");
 }
 
 section("presetRange — 日期区间");
@@ -126,7 +151,7 @@ section("loadPersisted — 新格式");
 	storage.clear();
 	eq("全空 → 默认值", loadPersisted(), {
 		draft: {}, view: {}, preset: "all",
-		range: { start: null, end: null }, tabValue: 0, compact: false, isLegacy: false,
+		range: { start: null, end: null }, tabValue: 0, compact: false, keepOpponent: false, isLegacy: false,
 	});
 
 	storage.clear();
@@ -148,8 +173,9 @@ section("loadPersisted — 新格式");
 section("loadPersisted — 紧凑视图开关与 3 Tab");
 {
 	storage.clear();
-	writeJSON(VIEW_KEY, { compact: true, tabValue: 2 });
+	writeJSON(VIEW_KEY, { compact: true, keepOpponent: true, tabValue: 2 });
 	eq("compact=true 读回", loadPersisted().compact, true);
+	eq("keepOpponent=true 读回", loadPersisted().keepOpponent, true);
 	eq("tabValue=2（统计看板）读回", loadPersisted().tabValue, 2);
 	storage.clear();
 	writeJSON(VIEW_KEY, { tabValue: 99 });
@@ -157,6 +183,7 @@ section("loadPersisted — 紧凑视图开关与 3 Tab");
 	storage.clear();
 	writeJSON(VIEW_KEY, { tabValue: 1 });
 	eq("未存 compact 时默认 false", loadPersisted().compact, false);
+	eq("未存 keepOpponent 时默认 false", loadPersisted().keepOpponent, false);
 }
 
 section("loadPersisted — 旧格式迁移");

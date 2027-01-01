@@ -278,7 +278,7 @@
     "resetMyInfo": "重置我方信息",
     "resetOpponentInfo": "重置对手信息",
     "tabs": {
-      "create": "记一局",
+      "create": "记录",
       "query": "战绩明细",
       "analytics": "数据统计"
     },
@@ -314,6 +314,15 @@
       "dateShort": "{{month}}月{{day}}日",
       "monthCaption": "{{year}}年{{month}}月",
       "clearField": "清除",
+      "editField": "点击修改",
+      "changeDeck": "更换",
+      "doneEditing": "完成",
+      "quickDecks": "常用切换",
+      "quickOppDecks": "该系列常见",
+      "keepOpponent": "连录同对手（BO3 / 练习）",
+      "extrasToggle": "添加备注 / 补录日期",
+      "extrasCollapse": "收起备注与日期",
+      "newTag": "新建",
       "saved": "已保存",
       "viewRecords": "查看记录"
     },

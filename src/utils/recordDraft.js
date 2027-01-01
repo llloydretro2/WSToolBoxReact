@@ -22,10 +22,20 @@ export const DRAFT_FIELDS = [
 ];
 
 /**
- * 提交后清空的字段：避免下一条记录沿用上一条的胜负与先后攻。
- * 卡组名 / 系列 / 标签 / 对局日期保留，方便连续录入同一场比赛的多局对战。
+ * 提交后清空的字段：
+ *   - 默认清空对手系列/对手卡组/胜负/先後攻/备注，方便打瑞士轮每轮换对手快速连录
+ *   - 开启「连录同对手（BO3 / 练习）」时仅清空胜负/先後攻/备注
+ *   - 始终保留我方卡组 / 系列 / 标签 / 对局日期
  */
-export const CLEAR_ON_SUBMIT = ["result", "goesFirst"];
+export const CLEAR_ON_SUBMIT_BASE = ["result", "goesFirst", "notes"];
+export const CLEAR_ON_SUBMIT = ["opponentSeries", "opponentDeckName", ...CLEAR_ON_SUBMIT_BASE];
+
+export const clearAfterSubmit = (prev, { keepOpponent = false } = {}) => {
+	const next = { ...prev };
+	const fields = keepOpponent ? CLEAR_ON_SUBMIT_BASE : CLEAR_ON_SUBMIT;
+	fields.forEach((f) => { next[f] = EMPTY_FORM[f]; });
+	return next;
+};
 
 /** 形状参考（CLEAR_ON_SUBMIT 取默认值用）。放进 state 的一律走 emptyForm()。 */
 export const EMPTY_FORM = {
@@ -128,6 +138,7 @@ export const loadPersisted = () => {
 		range: presetRange(preset, view.startDate, view.endDate),
 		tabValue,
 		compact: Boolean(view.compact),
+		keepOpponent: Boolean(view.keepOpponent),
 		isLegacy: Boolean(legacy),
 	};
 };
